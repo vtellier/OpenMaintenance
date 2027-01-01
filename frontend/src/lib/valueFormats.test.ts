@@ -3,9 +3,16 @@ import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
+import { comingUpTimeline } from '@/lib/comingUp'
+import { emptySpaceAdd } from '@/lib/emptySpace'
+import { taskRowsInOrder } from '@/lib/equipmentDetail'
 import { lastReadingHint } from '@/lib/equipmentForm'
+import { equipmentList } from '@/lib/equipmentGroups'
 import { formatFileSize, formatHours, interventionReadingsText } from '@/lib/format'
-import { hourBarOf } from '@/lib/hourMeterRows'
+import { homeEquipmentCards } from '@/lib/homeEquipment'
+import { hourBarOf, hourMeterRows, nextHourTask } from '@/lib/hourMeterRows'
+import { defaultReportPrefs, sortedOrder } from '@/lib/report'
+import { byUrgency } from '@/lib/urgency'
 
 const CATALOGS = { en, fr, es }
 
@@ -74,5 +81,52 @@ describe('the numbers a rule writes in a sentence', () => {
     expect(lastReadingHint({ minHours: 12500 })).toBe('Last reading: 12,500\u00a0h. The hour meter cannot go backwards.')
     use('fr-FR')
     expect(lastReadingHint({ minHours: 12500 })).toContain('12\u202f500\u00a0h')
+  })
+})
+
+describe('names sorted by the rules of the language in use', () => {
+  const NAMES = ['Oca', 'Ñandú', 'Nube']
+  const named = NAMES.map((name, i) => ({ id: i + 1, name }))
+  const SPANISH = ['Nube', 'Ñandú', 'Oca']
+  const ENGLISH = ['Ñandú', 'Nube', 'Oca']
+  const namesOf = (ids: readonly number[]) => ids.map(id => NAMES[id - 1])
+  const none: typeof named = []
+
+  const orders: [string, () => string[]][] = [
+    ['the Equipments list', () => equipmentList(none, named).map(e => e.kind === 'equipment' ? e.equipment.name : e.group.name!)],
+    ['the groups', () => equipmentList(named, none).map(e => e.kind === 'group' ? e.group.name : e.equipment.name!)],
+    ['tasks of equal urgency', () => [...named].sort(byUrgency).map(t => t.name)],
+    ['the tasks of an equipment out of service', () => taskRowsInOrder(named, true).map(t => t.name)],
+    ['the report by name', () => namesOf(sortedOrder('name', named, []))],
+    ['the report of an equipment out of service', () => namesOf(defaultReportPrefs({ decommissionedAt: '2026-01-01' }, named, 'en').order)],
+    ["Home's equipment cards", () => homeEquipmentCards(named, [], 3).map(e => e.name!)],
+    ['the hour meters', () => hourMeterRows(named.map(e => ({ ...e, tracksHours: true })), []).map(r => r.name)],
+    ['Coming up on one date', () => comingUpTimeline(
+      named.map(t => ({ ...t, dueStatus: 'ok' as const, dueTrigger: 'months' as const, dueInDays: 10, nextDueDate: '2026-03-25' })),
+      { period: 3, today: '2026-03-15', showLate: false, unfolded: true },
+    ).lines.map(l => l.name)],
+  ]
+
+  it.each(orders)('%s', (_, order) => {
+    use('es-ES')
+    expect(order()).toEqual(SPANISH)
+    use('en-US')
+    expect(order()).toEqual(ENGLISH)
+  })
+
+  it('picks the first of the names for the next hours and the first equipment', () => {
+    const pair = [{ id: 1, name: 'Ñandú' }, { id: 2, name: 'Nube' }]
+    const tasks = pair.map(t => ({ ...t, hoursInterval: 100, dueInHours: 40, dueStatus: 'ok' as const }))
+    use('es-ES')
+    expect(nextHourTask(tasks)?.name).toBe('Nube')
+    expect(emptySpaceAdd('boat', pair).href).toBe('/s/boat/equipments/2')
+    use('en-US')
+    expect(nextHourTask(tasks)?.name).toBe('Ñandú')
+    expect(emptySpaceAdd('boat', pair).href).toBe('/s/boat/equipments/1')
+  })
+
+  it('ignores case in the Equipments list, then follows the order of creation', () => {
+    const entries = equipmentList([], [{ id: 2, name: 'winch' }, { id: 1, name: 'Winch' }, { id: 3, name: 'Équipet' }, { id: 4, name: 'Fridge' }])
+    expect(entries.map(e => e.kind === 'equipment' && e.equipment.id)).toEqual([3, 4, 1, 2])
   })
 })

@@ -4,6 +4,7 @@ import { Group } from '@generated/api/models/Group'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { shownIcon } from '@/lib/equipmentForm'
 import { belongsTo, interventionOwner } from '@/lib/interventions'
+import { compareNames } from '@/lib/locale'
 
 // Groups organise the Equipments list (doc/data-model.md, "Group";
 // doc/gui/equipments.md, "Layout"). This module holds the rules the list
@@ -93,12 +94,7 @@ export function emptyGroupText(hidden: number): string {
 // byName orders groups or equipments alphabetically, ignoring case, then by
 // id: the order of the Equipments list, also used by the pickers.
 export function byName(a: { id?: number; name?: string }, b: { id?: number; name?: string }): number {
-  return compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
-}
-
-// compareNames orders names alphabetically, ignoring case.
-function compareNames(a: string | undefined, b: string | undefined): number {
-  return (a ?? '').localeCompare(b ?? '', undefined, { sensitivity: 'accent' })
+  return compareNames(a.name, b.name, { sensitivity: 'accent' }) || (a.id ?? 0) - (b.id ?? 0)
 }
 
 export type EquipmentStatus = 'overdue' | 'incomplete' | 'due_soon' | 'ok'

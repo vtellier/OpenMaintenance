@@ -2,6 +2,7 @@ import { isDecommissioned } from '@/lib/decommissioning'
 import { tasksByEquipment } from '@/lib/equipmentCard'
 import { lacksReading } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
+import { compareNames } from '@/lib/locale'
 
 // Home's Equipment section (doc/gui/dashboard.md, "Equipment"; doc/data-model.md,
 // "Equipment status"): the equipments in service with the worst status first,
@@ -57,6 +58,6 @@ export function homeEquipmentCards(equipments: EquipmentRow[], tasks: TaskRow[],
   const rank = (e: EquipmentRow) => equipmentStatusRank(e, byEquipment[e.id ?? 0] ?? [])
   return equipments
     .filter(e => !isDecommissioned(e))
-    .sort((a, b) => rank(a) - rank(b) || (a.name ?? '').localeCompare(b.name ?? '') || (a.id ?? 0) - (b.id ?? 0))
+    .sort((a, b) => rank(a) - rank(b) || compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0))
     .slice(0, limit)
 }

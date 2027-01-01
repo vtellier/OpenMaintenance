@@ -1,7 +1,7 @@
 import { MONTH_ABBREVIATIONS, addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { compareNames, detectLocale, formatCalendarDate } from '@/lib/locale'
 import { dateOrHoursText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import type { TaskRow } from '@/lib/rows'
@@ -171,7 +171,7 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
     // the timeline nor listed under it; it shows under Home's Hour meters
     // block instead (doc/gui/dashboard.md, "Coming up").
   }
-  dated.sort((a, b) => compareCalendarDates(a.date, b.date) || a.line.name.localeCompare(b.line.name) || a.line.id - b.line.id)
+  dated.sort((a, b) => compareCalendarDates(a.date, b.date) || compareNames(a.line.name, b.line.name) || a.line.id - b.line.id)
   lines.push(...dated.map(d => d.line))
 
   return {

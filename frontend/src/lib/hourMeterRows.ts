@@ -3,7 +3,7 @@ import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { atMostHoursLeftText, hoursLeftText, readSuffixText } from '@/lib/durationText'
 import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
-import { formatNumber } from '@/lib/locale'
+import { compareNames, formatNumber } from '@/lib/locale'
 import { readingAge } from '@/lib/hourMeters'
 import { NO_READING_TEXT } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -123,7 +123,7 @@ export function nextHourTask(tasks: readonly HourTask[]): HourTaskWithId | null 
 }
 
 function compareHoursLeft(a: HourTask, b: HourTask): number {
-  return (a.dueInHours ?? 0) - (b.dueInHours ?? 0) || (a.name ?? '').localeCompare(b.name ?? '') || (a.id ?? 0) - (b.id ?? 0)
+  return (a.dueInHours ?? 0) - (b.dueInHours ?? 0) || compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
 }
 
 /**
@@ -205,11 +205,11 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
     const aLeft = a.next?.dueInHours ?? null
     const bLeft = b.next?.dueInHours ?? null
     if (aLeft != null && bLeft != null) {
-      return aLeft - bLeft || (a.eq.name ?? '').localeCompare(b.eq.name ?? '') || a.eq.id - b.eq.id
+      return aLeft - bLeft || compareNames(a.eq.name, b.eq.name) || a.eq.id - b.eq.id
     }
     if (aLeft != null) return -1
     if (bLeft != null) return 1
-    return (a.eq.name ?? '').localeCompare(b.eq.name ?? '') || a.eq.id - b.eq.id
+    return compareNames(a.eq.name, b.eq.name) || a.eq.id - b.eq.id
   })
   return withNext.map(({ eq, own, next }) => {
     const stale = eq.hours != null && isHoursStale(eq.hoursUpdatedAt, now)

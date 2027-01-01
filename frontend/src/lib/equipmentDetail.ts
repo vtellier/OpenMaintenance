@@ -1,7 +1,7 @@
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Task } from '@generated/api/models/Task'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { compareNames, detectLocale, formatCalendarDate } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf, formatHours } from '@/lib/format'
@@ -92,7 +92,7 @@ type RankedTask = Parameters<typeof byUrgency>[0]
 export function taskRowsInOrder<T extends RankedTask>(tasks: T[], outOfService: boolean): T[] {
   if (!outOfService) return [...tasks].sort(byUrgency)
   return [...tasks].sort((a, b) => {
-    const name = (a.name ?? '').localeCompare(b.name ?? '')
+    const name = compareNames(a.name, b.name)
     return name !== 0 ? name : (a.id ?? 0) - (b.id ?? 0)
   })
 }

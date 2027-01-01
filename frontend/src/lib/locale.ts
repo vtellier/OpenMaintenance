@@ -363,6 +363,11 @@ export function activeLocale(): Locale {
   return { language, region: SUPPORTED_REGIONS.find(r => r === region) ?? LANGUAGE_REGION[language] }
 }
 
+/** Orders two names by the rules of the language in use. */
+export function compareNames(a: string | null | undefined, b: string | null | undefined, options?: Intl.CollatorOptions): number {
+  return (a ?? '').localeCompare(b ?? '', activeLocale().language, options)
+}
+
 /**
  * Check if a BCP 47 locale tag is known/supported by Intl.
  * Returns true if the locale is supported, false if Intl silently falls back.
