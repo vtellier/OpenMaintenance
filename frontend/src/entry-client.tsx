@@ -55,29 +55,31 @@ export function changeLanguage(language: Language): void {
 const PUBLIC_PATHNAMES = new Set(['/sign-in', '/set-password', '/invite'])
 
 /**
- * Slice 3 of #390: Activate the effective locale after account locale is known.
+ * Slice 3 of #390: Activate account locale after first paint.
  * 
  * This function:
  * - Checks if account locale differs from browser saved choice
  * - If it differs, copies account to browser and activates the new locale
- * - Returns the locale to use (either first paint locale or account locale if switched)
- * 
- * The switch happens at most once per page load.
- * Only called for authenticated pages (not public pages like /sign-in, /set-password, /invite).
+ * - The switch happens at most once per page load, after initial render
+ * - Only called for authenticated pages (not public pages)
  */
-async function activateLocaleWithAccount(): Promise<{ locale: DetectedLocale, switched: boolean }> {
-  // Start with first paint locale (browser saved choice)
-  const firstPaintLocale = getFirstPaintLocale()
+async function activateAccountLocaleAfterPaint(): Promise<void> {
+  // Get the pathname to check if it's a public page
+  const pathname = new URL(window.location.href).pathname
+  
+  // Skip for public pages to avoid 401 errors
+  if (PUBLIC_PATHNAMES.has(pathname)) {
+    return
+  }
   
   // Try to fetch the session to get account locale
-  let accountLocale: AccountLocale | null = null
   try {
     const accountsApi = new AccountsApi(apiConfig)
     const session = await accountsApi.getSession()
     
     // Extract account locale from session (null when not chosen)
     if (session.account) {
-      accountLocale = {
+      const accountLocale: AccountLocale = {
         language: session.account.language as Language | null ?? null,
         region: session.account.region as Region | null ?? null,
       }
@@ -97,16 +99,15 @@ async function activateLocaleWithAccount(): Promise<{ locale: DetectedLocale, sw
           messages: MESSAGES[language],
         })
         
-        return { locale: newLocale, switched: true }
+        // Force re-render with new locale
+        if (changeLanguageGlobal) {
+          changeLanguageGlobal(language)
+        }
       }
     }
   } catch {
-    // Not signed in or session cannot be read - use first paint locale
-    accountLocale = null
+    // Not signed in or session cannot be read - keep first paint locale
   }
-  
-  // No switch needed - use first paint locale
-  return { locale: firstPaintLocale, switched: false }
 }
 
 // Initialize Lingui i18n and render the app
@@ -123,14 +124,6 @@ async function main(): Promise<void> {
 
   // Set the html lang attribute from the first paint
   document.documentElement.lang = firstPaintLocale.language
-
-  // Get the pathname to check if it's a public page
-  const pathname = new URL(window.location.href).pathname
-
-  // Only check for account locale on non-public pages to avoid 401 on /sign-in, /set-password, /invite
-  if (!PUBLIC_PATHNAMES.has(pathname)) {
-    await activateLocaleWithAccount()
-  }
 
   const page = await routeToPage(window.location.pathname)
   document.title = page.title
@@ -183,6 +176,12 @@ async function main(): Promise<void> {
   }
 
   createRoot(document.getElementById('app')!).render(<AppWithLocale />)
+
+  // Start account locale activation in background - does NOT block first paint
+  // This implements #390: first paint with browser locale, at most one switch later
+  activateAccountLocaleAfterPaint().catch(err => {
+    console.error('Failed to activate account locale:', err)
+  })
 
   applyTheme(getStoredTheme())
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
