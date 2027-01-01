@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
 import { ResponseError } from '@generated/api/runtime'
+import { messages as en } from '@/locales/en/messages'
 import { apiToday } from '@/lib/calendar-date'
 import {
   asksCurrentExpiryDate, canSaveTask, deleteTask, howOftenText, intervalError, intervalOf, kindFields, newTaskForm, saveTask, TaskDeleter,
@@ -277,5 +279,73 @@ describe('deleteTask', () => {
 
     expect(await deleteTask(12, fakeApi(refused).api)).toBe('Failed to delete task')
     expect(await deleteTask(12, fakeApi(new Error('network')).api)).toBe('Failed to delete task')
+  })
+})
+
+describe('the task form texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'A whole number, 1 or more.': 'Un nombre entier, 1 ou plus.',
+    'New task in the program': 'Nouvelle tâche dans le programme',
+    'Edit task': 'Modifier la tâche',
+    'How often the manufacturer asks for it.': 'À quelle fréquence le fabricant le demande.',
+    'How often the manufacturer asks for it. If you give both, the first one reached counts.':
+      'À quelle fréquence le fabricant le demande. Si vous indiquez les deux, la première échéance atteinte compte.',
+    'Interval task': 'Tâche périodique',
+    'Expiry task': 'Tâche à échéance',
+    'No answer from the server. Check the maintenance program before saving again.':
+      'Pas de réponse du serveur. Vérifiez le programme de maintenance avant de réenregistrer.',
+    'No answer from the server. Check the task before saving again.':
+      'Pas de réponse du serveur. Vérifiez la tâche avant de réenregistrer.',
+    'Failed to add task': 'Échec de l’ajout de la tâche',
+    'Failed to update task': 'Échec de la mise à jour de la tâche',
+    'Failed to delete task': 'Échec de la suppression de la tâche',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the interval error in the language in use', () => {
+    expect(intervalError('1.5')).toBe('Un nombre entier, 1 ou plus.')
+    expect(intervalError('6')).toBeNull()
+  })
+
+  it('resolves the titles, the how-often text and the kind text in the language in use', () => {
+    expect(taskFormTitle(true)).toBe('Nouvelle tâche dans le programme')
+    expect(taskFormTitle(false)).toBe('Modifier la tâche')
+    expect(howOftenText(false)).toBe('À quelle fréquence le fabricant le demande.')
+    expect(howOftenText(true)).toBe('À quelle fréquence le fabricant le demande. Si vous indiquez les deux, la première échéance atteinte compte.')
+    expect(taskKindText('interval')).toBe('Tâche périodique')
+    expect(taskKindText('expiry')).toBe('Tâche à échéance')
+  })
+
+  it('resolves the save failures in the language in use', async () => {
+    const dropped: TaskSaver = {
+      createTask: async () => { throw new Error('network') },
+      updateTask: async () => { throw new Error('network') },
+    }
+    const refused: TaskSaver = {
+      createTask: async () => { throw new ResponseError(new Response(JSON.stringify({ error: 'no' }), { status: 400 })) },
+      updateTask: async () => { throw new ResponseError(new Response(JSON.stringify({ error: 'no' }), { status: 400 })) },
+    }
+
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', dropped))
+      .toEqual({ failure: 'Pas de réponse du serveur. Vérifiez le programme de maintenance avant de réenregistrer.', newTaskId: null })
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', dropped))
+      .toEqual({ failure: 'Pas de réponse du serveur. Vérifiez la tâche avant de réenregistrer.', newTaskId: null })
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', refused))
+      .toEqual({ failure: 'Échec de l’ajout de la tâche', newTaskId: null })
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', refused))
+      .toEqual({ failure: 'Échec de la mise à jour de la tâche', newTaskId: null })
+  })
+
+  it('resolves the delete failure in the language in use', async () => {
+    const api: TaskDeleter = { deleteTask: async () => { throw new Error('network') } }
+
+    expect(await deleteTask(12, api)).toBe('Échec de la suppression de la tâche')
   })
 })
