@@ -142,7 +142,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
     case 'history':
       return { description: 'History of all jobs', title: i18n._('History | OpenMaintenance'), view: shell(<HistoryPage slug={slug} />) }
     case 'past-work': {
-      const label = name ?? `Job #${page.id}`
+      const label = name ?? i18n._('Job #{id}', { id: page.id })
       return { description: `${label} — past work`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<PastWorkPage slug={slug} interventionId={page.id} nameHint={name} />) }
     }
     case 'space':
@@ -150,7 +150,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
     case 'space-delete':
       return { description: 'Delete the space', title: i18n._('Delete space | OpenMaintenance'), view: shell(<SpaceDeletePage slug={slug} />) }
     case 'task': {
-      const label = name ?? `Task #${page.id}`
+      const label = name ?? i18n._('Task #{id}', { id: page.id })
       return { description: `${label} details`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<TaskPage slug={slug} taskId={page.id} nameHint={name} />) }
     }
     case 'set-aside':
@@ -176,7 +176,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
         case 'delete':
           return { description: 'Delete equipment', title: i18n._('Delete equipment | OpenMaintenance'), view: shell(<EquipmentDeletePage slug={slug} equipmentId={page.id} />) }
         case 'report': {
-          const label = name ?? `Equipment #${page.id}`
+          const label = name ?? i18n._('Equipment #{id}', { id: page.id })
           return { description: `${label} report`, title: i18n._("{0} report | OpenMaintenance", { 0: label }), view: shell(<EquipmentReportPage slug={slug} equipmentId={page.id} />) }
         }
       }

@@ -559,7 +559,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
           {documents.length > 0 && (
             <section>
-              <h2>Documents</h2>
+              <h2><Trans id="Documents">Documents</Trans></h2>
               <div className="doc-list">
                 {documents.map(f => <DocumentRow key={f.name} file={f} onOpen={() => setViewing(f)} />)}
               </div>
@@ -619,7 +619,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           index={0}
           onIndexChange={() => {}}
           onClose={() => setViewing(null)}
-          menuItems={[{ label: 'Download', href: viewing.url, download: viewing.originalName }]}
+          menuItems={[{ label: i18n._('Download'), href: viewing.url, download: viewing.originalName }]}
         />
       )}
 
