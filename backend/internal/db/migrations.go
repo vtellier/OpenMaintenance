@@ -50,9 +50,13 @@ const severalPhotosSchemaVersion = 20
 // tokens of AI agents (#370).
 const accessTokensSchemaVersion = 21
 
+// localeSchemaVersion is the schema version that added language and region
+// to accounts (#385, #390, doc/accounts.md "Language and region").
+const localeSchemaVersion = 22
+
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = accessTokensSchemaVersion
+const CurrentSchemaVersion = localeSchemaVersion
 
 type migration struct {
 	Version int
@@ -460,6 +464,16 @@ var migrations = []migration{
 				space_id INTEGER NOT NULL,
 				PRIMARY KEY (token_id, space_id)
 			)`,
+		},
+	},
+	{
+		Version: localeSchemaVersion,
+		// Locale fields for accounts (#385, #390, doc/accounts.md "Language and
+		// region"): nullable language and region columns. Existing accounts
+		// keep both as NULL (Automatic).
+		SQL: []string{
+			`ALTER TABLE accounts ADD COLUMN language TEXT`,
+			`ALTER TABLE accounts ADD COLUMN region TEXT`,
 		},
 	},
 }

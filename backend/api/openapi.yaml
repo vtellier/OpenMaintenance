@@ -2198,6 +2198,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /account/locale:
+    put:
+      operationId: setAccountLocale
+      summary: Set or clear the signed-in account's language and region
+      description: >
+        Sets or clears the language and/or region of the signed-in account.
+        Language must be one of "en", "fr", "es" or null to clear. Region must
+        be a valid ISO 3166-1 alpha-2 country code (e.g. "US", "FR", "ES") or
+        null to clear. Both fields are validated atomically: if either is
+        invalid, the entire request is refused with 400 and nothing is stored.
+        **Field presence semantics**: an omitted field preserves its current value;
+        an explicit null clears only that field; an empty object `{}` preserves both;
+        invalid input leaves both unchanged. The session answer reflects the stored values.
+        Access tokens cannot reach this route (they work only on `/mcp`); on an open
+        instance (no account) it answers 401. One account cannot change another; admin
+        views cannot see this choice.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAccountLocaleRequest'
+      responses:
+        '204':
+          description: Language and/or region updated
+        '400':
+          description: Invalid language or region code; the reason is in `error` and `code`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or an access token tried to reach this route
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account/tokens:
     get:
       operationId: listAccessTokens
@@ -3505,6 +3544,16 @@ components:
         mcp_enabled:
           type: boolean
           description: False when the operator turned the MCP server for AI agents off (`mcp.enabled`)
+        language:
+          type: string
+          nullable: true
+          description: The account's language choice as a BCP 47 tag (e.g. "fr", "es", "en"), or null for Automatic
+          example: fr
+        region:
+          type: string
+          nullable: true
+          description: The account's region choice as a BCP 47 region subtag (e.g. "FR", "ES", "US"), or null for Automatic
+          example: FR
     SecondFactorSetupRequest:
       type: object
       required:
@@ -3615,6 +3664,21 @@ components:
         new_password:
           type: string
           format: password
+    SetAccountLocaleRequest:
+      type: object
+      description: Request to set or clear the account's language and/or region
+      properties:
+        language:
+          type: string
+          nullable: true
+          description: The language as a BCP 47 language tag (e.g. "en", "fr", "es"), or null to clear
+          enum: [en, fr, es]
+        region:
+          type: string
+          nullable: true
+          description: The region as an ISO 3166-1 alpha-2 country code (e.g. "US", "FR", "ES"), or null to clear
+          pattern: ^[A-Z]{2}$
+          example: US
     Account:
       type: object
       required:

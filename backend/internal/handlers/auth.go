@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -190,6 +191,15 @@ func errorBody(msg string) generated.ErrorResponse { return generated.ErrorRespo
 // password (doc/accounts.md).
 const wrongCurrentPasswordCode = "wrong_current_password"
 
+// unsupportedLanguageCode is the code of an unsupported language in locale settings.
+const unsupportedLanguageCode = "unsupported_language"
+
+// unknownRegionCode is the code of an unknown region in locale settings.
+const unknownRegionCode = "unknown_region"
+
+// supportedLanguages are the languages the app speaks (BCP 47 tags).
+var supportedLanguages = map[string]bool{"en": true, "fr": true, "es": true}
+
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
 	if err != nil {
@@ -203,8 +213,17 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
 	info := generated.AccountInfo{
-		Username: use.Account.Username, Admin: use.Account.Admin, SecondFactor: false,
-		McpEnabled: !h.MCPDisabled,
+		Username:     use.Account.Username,
+		Admin:        use.Account.Admin,
+		SecondFactor: false,
+		McpEnabled:   !h.MCPDisabled,
+	}
+	// Language and region are carried through as null when unset (empty string).
+	if use.Account.Language != "" {
+		info.Language = &use.Account.Language
+	}
+	if use.Account.Region != "" {
+		info.Region = &use.Account.Region
 	}
 	// The account's second factor, and how many recovery codes it has left,
 	// read on every session answer so Settings and the sign-in UI know.
@@ -352,6 +371,86 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return err
 	}
 	if err := db.ChangePassword(h.DB, use.Account.ID, use.ID, newHash); err != nil {
+		return err
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}
+
+// SetAccountLocaleRequestWithPresence wraps the generated request with presence tracking
+type SetAccountLocaleRequestWithPresence struct {
+	Language    *string `json:"language"`
+	Region      *string `json:"region"`
+	LanguageSet bool    `json:"-"` // true if language key was present (omitted vs explicit null)
+	RegionSet   bool    `json:"-"` // true if region key was present
+}
+
+// UnmarshalJSON implements custom unmarshaling to track field presence
+func (r *SetAccountLocaleRequestWithPresence) UnmarshalJSON(data []byte) error {
+	// Use a map to detect which keys are present
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	// Track presence
+	_, r.LanguageSet = raw["language"]
+	_, r.RegionSet = raw["region"]
+	// Unmarshal into a temp struct to get the values
+	var temp struct {
+		Language *string `json:"language"`
+		Region   *string `json:"region"`
+	}
+	if err := json.Unmarshal(data, &temp); err != nil {
+		return err
+	}
+	r.Language = temp.Language
+	r.Region = temp.Region
+	return nil
+}
+
+func (h *Handler) SetAccountLocale(ctx echo.Context) error {
+	// Requires a valid session; access tokens cannot reach this route
+	use, ok := ctx.Get(signedInKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	var in SetAccountLocaleRequestWithPresence
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	// Validate language if present
+	if in.LanguageSet {
+		if in.Language != nil && !supportedLanguages[*in.Language] {
+			code := unsupportedLanguageCode
+			return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+				Error: "Unsupported language. Choose from en, fr, es or null to clear.",
+				Code:  &code,
+			})
+		}
+	}
+	// Validate region if present
+	if in.RegionSet {
+		if in.Region != nil && !knownRegions[*in.Region] {
+			code := unknownRegionCode
+			return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+				Error: "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.",
+				Code:  &code,
+			})
+		}
+	}
+	// Pass presence info to DB: nil pointer = clear, non-nil = set value, presence bool = whether to update
+	// For omitted fields (not present), pass nil for both value and presence indicator
+	var languageVal *string
+	var regionVal *string
+	languageSet := in.LanguageSet
+	regionSet := in.RegionSet
+	if in.LanguageSet {
+		languageVal = in.Language
+	}
+	if in.RegionSet {
+		regionVal = in.Region
+	}
+	// Update atomically with presence awareness
+	if _, err := db.SetAccountLocaleWithPresence(h.DB, use.Account.ID, languageVal, languageSet, regionVal, regionSet); err != nil {
 		return err
 	}
 	return ctx.NoContent(http.StatusNoContent)

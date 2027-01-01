@@ -359,3 +359,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Found:** `Intl` does not know every pair (French with the United States gives France's formats), so numbers and times fall back on the region's own locale.
 - **Also:** `LICENSE` is Apache 2.0, the README and Settings say MIT: #386, for the maintainer.
 - **Next:** #387 (foundation) and #388 (glossary) can start; then #389 and #390, #391-#394, #395 and #396, and #397 last.
+
+## 2027-01-01 — AFK night: v3.5.0 localisation, partial release (issue #385)
+
+- **Landed:** #387 (PR #398, 2143634), #388 (PR #399, 697f159), and #390 (PR #402, 28b93bf), each squash-merged into `release/v3.5.0` after green CI. The release-base browser-clock repair is d40ddd3.
+- **Stopped:** #389 remains unmerged in draft PR #400 after its plural-helper slice failed twice. #391-#397 are blocked by #389 directly or through #391-#396, so they were not implemented.
+- **Verified:** #390's final CI run 53091053280 is fully green; local production browser coverage is 604/604, and the release-clock repair's focused coverage is 44/44.
+- **Next:** review the partial release PR and its decisions, test schema 22 on a copy of a real database, approve resuming #389 if the full localisation queue is wanted, then merge with a merge commit and tag only when the intended scope is ready.

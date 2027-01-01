@@ -92,7 +92,7 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 	var lastUsed time.Time
 	var pending bool
 	err = db.QueryRow(`
-		SELECT s.id, s.last_used_at, s.expires_at, s.pending, a.id, a.username, a.admin, a.created_at
+		SELECT s.id, s.last_used_at, s.expires_at, s.pending, a.id, a.username, a.admin, a.created_at, COALESCE(a.language, ''), COALESCE(a.region, '')
 		FROM sessions s JOIN accounts a ON a.id = s.account_id
 		WHERE s.token_hash = ?`, hash).
 		Scan(append([]any{&use.ID, &lastUsed, &use.ExpiresAt, &pending}, accountDest(&use.Account)...)...)
@@ -181,7 +181,7 @@ func FindPasswordLink(db *sql.DB, token string, now time.Time) (link PasswordLin
 	}
 	var expiresAt time.Time
 	err = db.QueryRow(`
-		SELECT l.id, l.expires_at, a.id, a.username, a.admin, a.created_at
+		SELECT l.id, l.expires_at, a.id, a.username, a.admin, a.created_at, COALESCE(a.language, ''), COALESCE(a.region, '')
 		FROM password_links l JOIN accounts a ON a.id = l.account_id
 		WHERE l.token_hash = ?`, hash).
 		Scan(append([]any{&link.ID, &expiresAt}, accountDest(&link.Account)...)...)

@@ -97,10 +97,10 @@ _Depends on Milestone 6 (quick-log must work, `hours_updated_at` must be set, da
 
 ## Milestone 11 — French, Spanish and regional formats (issue #385)
 
-- [ ] Foundation, shown on the navigation (#387)
-- [ ] Glossary in the three languages (#388)
+- [x] Foundation, shown on the navigation (#387)
+- [x] Glossary in the three languages (#388)
 - [ ] Dates, numbers, ages and due texts by language and region (#389)
-- [ ] Language and region on the account (#390)
+- [x] Language and region on the account (#390)
 - [ ] Refusals carry a code and are worded by the app (#391)
 - [ ] Translatable screens: sign-in, Settings, spaces, AI agents (#392)
 - [ ] Translatable screens: Home, equipment, groups, photos (#393)

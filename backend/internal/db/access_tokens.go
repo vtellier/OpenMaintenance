@@ -213,7 +213,7 @@ func FindAccessToken(db *sql.DB, token string, now time.Time) (use TokenUse, ok 
 	var expires sql.NullTime
 	var used sql.NullString
 	err = db.QueryRow(`
-		SELECT t.id, t.name, t.level, t.expires_at, t.last_used_on, a.id, a.username, a.admin, a.created_at
+		SELECT t.id, t.name, t.level, t.expires_at, t.last_used_on, a.id, a.username, a.admin, a.created_at, COALESCE(a.language, ''), COALESCE(a.region, '')
 		FROM access_tokens t JOIN accounts a ON a.id = t.account_id
 		WHERE t.token_hash = ?`, hash).
 		Scan(append([]any{&use.ID, &use.Name, &use.Level, &expires, &used}, accountDest(&use.Account)...)...)
