@@ -76,6 +76,7 @@ test.describe('in Europe/Paris (UTC+2 in June)', () => {
   test.use({ timezoneId: 'Europe/Paris' })
 
   test('an intervention logged for 25 June stays 25 June, and the task is next due 2027-06-25', async ({ page }) => {
+    await page.clock.setFixedTime('2026-06-26T12:00:00Z')
     await logEditAndCheck(page, 'Paris')
   })
 })
@@ -84,6 +85,7 @@ test.describe('in America/New_York (UTC-4 in June)', () => {
   test.use({ timezoneId: 'America/New_York' })
 
   test('an intervention logged for 25 June stays 25 June, and the task is next due 2027-06-25', async ({ page }) => {
+    await page.clock.setFixedTime('2026-06-26T12:00:00Z')
     await logEditAndCheck(page, 'New York')
   })
 })

@@ -28,6 +28,7 @@ function part(page: Page, heading: string) {
 }
 
 test('the page shows everything about the equipment on one page, with no tabs', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Parts Tenders' })
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Parts Main Engine', description: 'Parts 4JH45, 45 hp diesel.', icon: '⚓',

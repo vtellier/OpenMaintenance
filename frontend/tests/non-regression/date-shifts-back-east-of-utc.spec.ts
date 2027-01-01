@@ -15,6 +15,7 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
   test.use({ timezoneId: 'Europe/Paris' })
 
   test('an intervention date shows as picked on every page, before and after an edit', async ({ page }) => {
+    await page.clock.setFixedTime('2026-06-21T12:00:00Z')
     const equipment = 'East of UTC Intervention Equipment'
     const task = 'East of UTC Intervention Task'
     const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {

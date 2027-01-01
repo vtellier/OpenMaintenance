@@ -14,6 +14,7 @@ import { taskRow } from '../log-work-helpers'
  */
 
 test('a backdated intervention logged from History is listed under its date, newest first', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Backdated Log Furler' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Backdated Log Rinse drum', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
