@@ -6,6 +6,11 @@ msgstr ""
 "Language: fr\n"
 
 #. js-lingui-explicit-id
+#: src/lib/languageChoice.ts
+msgid "Automatic ({language})"
+msgstr "Automatique ({language})"
+
+#. js-lingui-explicit-id
 #: src/page.tsx
 msgid "Home | OpenMaintenance"
 msgstr "Accueil | OpenMaintenance"
