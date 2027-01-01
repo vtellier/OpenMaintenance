@@ -105,7 +105,7 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   expect(lines).toHaveLength(6)
   // The overdue task first, with its description's pipe escaped; the OK task is not in it.
   expect(lines[4]).toMatch(/^\| Export Copy Eq Late \| a \\\| b \| Every 12 months \| Overdue, .* \| .* \| never \|$/)
-  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305 h \| Due soon, 5 h left \| .* \| never \|$/)
+  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305\u00a0h \| Due soon, 5\u00a0h left \| .* \| never \|$/)
 })
 
 test('the "Copied" notice goes when the task list reloads', async ({ page, context }) => {
