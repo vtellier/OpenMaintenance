@@ -390,3 +390,8 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Left to their slices:** the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed, LeaveWithoutSaving), dates and set-aside texts, shared photos/documents texts (#393), outOfServiceSinceText.
 - **Verified:** lingui:check, lint, typecheck, build, the full unit suite (13193 passed) and `make build` all pass; no Playwright run.
 - **Next:** the fr/es translations of #394's messages.
+
+## 2027-01-01 — AFK night: v3.5.0 French and Spanish, complete (issue #385)
+
+- **Landed:** #387-#397 are all squash-merged into `release/v3.5.0` (PRs #398-#400, #402, #404-#411); this replaces the partial release noted above.
+- **Next:** review PR #403 and its decisions, test the schema 22 upgrade on a copy of a real database, look at the screens #409 and #410 never saw, then merge with a merge commit and tag.
