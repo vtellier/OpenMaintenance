@@ -20,7 +20,7 @@ const (
 var (
 	ErrSpaceNotFound = errors.New("Space not found")
 	ErrSlugTaken     = apierror.New(generated.ErrorCodeSpaceAddressTaken, "This address is taken.", nil)
-	ErrLastOwner     = errors.New("A space needs at least one owner.")
+	ErrLastOwner     = apierror.New(generated.ErrorCodeLastOwner, "A space needs at least one owner.", nil)
 	// ErrNotMember says the account is not in the space, or does not exist.
 	ErrNotMember = errors.New("not a member of the space")
 )

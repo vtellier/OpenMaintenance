@@ -284,3 +284,20 @@ func TestRefusalCodes_SpaceNameAndAddress(t *testing.T) {
 	expectRefusal(t, putSpace(w, w.bob, "our-boat", "Boat", "my-space"), http.StatusConflict,
 		"space_address_taken", "This address is taken.", nil)
 }
+
+func TestRefusalCodes_Members(t *testing.T) {
+	w := newSpaceWorld(t)
+	for _, rec := range []*httptest.ResponseRecorder{
+		setRole(w, w.bob, "our-boat", "carol", "owner"),
+		removeMember(w, w.bob, "our-boat", "carol"),
+		removeMember(w, w.bob, "our-boat", "a%20b"),
+	} {
+		expectRefusal(t, rec, http.StatusNotFound, "no_such_member", "No such member.", nil)
+	}
+	for _, rec := range []*httptest.ResponseRecorder{
+		setRole(w, w.bob, "our-boat", "bob", "member"),
+		removeMember(w, w.bob, "our-boat", "bob"),
+	} {
+		expectRefusal(t, rec, http.StatusConflict, "last_owner", "A space needs at least one owner.", nil)
+	}
+}

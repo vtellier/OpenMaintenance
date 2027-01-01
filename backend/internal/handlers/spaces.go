@@ -194,16 +194,16 @@ func (h *Handler) ListSpaceMembers(ctx echo.Context, slug string) error {
 	return ctx.JSON(http.StatusOK, out)
 }
 
-const noSuchMember = "No such member."
+var errNoSuchMember = apierror.New(generated.ErrorCodeNoSuchMember, "No such member.", nil)
 
 // answerMemberError answers the errors of the membership changes that are not
 // a 500.
 func answerMemberError(ctx echo.Context, err error) error {
 	switch {
 	case errors.Is(err, db.ErrNotMember):
-		return ctx.JSON(http.StatusNotFound, errorBody(noSuchMember))
+		return refuse(ctx, http.StatusNotFound, errNoSuchMember)
 	case errors.Is(err, db.ErrLastOwner):
-		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
+		return refuse(ctx, http.StatusConflict, err)
 	}
 	return err
 }
@@ -213,7 +213,7 @@ func answerMemberError(ctx echo.Context, err error) error {
 func memberUsername(ctx echo.Context, username string) (string, bool, error) {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {
-		return "", false, ctx.JSON(http.StatusNotFound, errorBody(noSuchMember))
+		return "", false, refuse(ctx, http.StatusNotFound, errNoSuchMember)
 	}
 	return name, true, nil
 }

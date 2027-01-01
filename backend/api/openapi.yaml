@@ -3568,6 +3568,8 @@ components:
         - space_address_characters
         - space_address_dash
         - space_address_taken
+        - no_such_member
+        - last_owner
         - already_member
         - reading_lower
         - reading_not_first
