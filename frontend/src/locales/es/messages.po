@@ -6,11 +6,6 @@ msgstr ""
 "Language: es\n"
 
 #. js-lingui-explicit-id
-#: src/lib/languageChoice.ts
-msgid "Automatic ({language})"
-msgstr "Automático ({language})"
-
-#. js-lingui-explicit-id
 #: src/page.tsx
 msgid "Home | OpenMaintenance"
 msgstr "Inicio | OpenMaintenance"
@@ -2039,6 +2034,11 @@ msgstr "No se pudo crear la cuenta. Vuelve a intentarlo."
 #: src/lib/inviteForm.ts
 msgid "Could not join the space. Try again."
 msgstr "No pudiste unirte al espacio. Vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/lib/languageChoice.ts
+msgid "Automatic ({language})"
+msgstr "Automático ({language})"
 
 #. js-lingui-explicit-id
 #: src/lib/logWorkResult.ts
@@ -4315,6 +4315,14 @@ msgstr "¿Conservar la lectura del horómetro?"
 #: src/components/ReadingDoubtModal.tsx
 msgid "Keep the reading"
 msgstr "Conservar la lectura"
+
+#: src/components/LanguageSection.tsx
+msgid "Language"
+msgstr "Idioma"
+
+#: src/components/LanguageSection.tsx
+msgid "Language and region"
+msgstr "Idioma y región"
 
 #: src/pages/EquipmentReportPage.tsx
 msgid "Last interventions"

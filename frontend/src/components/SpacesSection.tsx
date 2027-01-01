@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { i18n } from '@lingui/core'
 import { Trans } from '@lingui/react/macro'
 import { SpacesApi } from '@generated/api'
+import type { Space } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { NewSpaceModal } from '@/components/NewSpaceModal'
 import { spaceRowsOf } from '@/lib/spaces'
-import type { SpaceRow } from '@/lib/spaces'
 
 const spacesApi = new SpacesApi(apiConfig)
 
@@ -15,8 +15,8 @@ const spacesApi = new SpacesApi(apiConfig)
  */
 export function SpacesSection() {
   // Null until the list has loaded.
-  const [rows, setRows] = useState<SpaceRow[] | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [spaces, setSpaces] = useState<Space[] | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
@@ -24,22 +24,24 @@ export function SpacesSection() {
     const { signal } = controller
     async function load() {
       try {
-        const spaces = await spacesApi.listSpaces({ signal })
+        const loaded = await spacesApi.listSpaces({ signal })
         if (signal.aborted) return
-        setRows(spaceRowsOf(spaces))
+        setSpaces(loaded)
       } catch {
         if (signal.aborted) return
-        setLoadError(i18n._('Could not load your spaces.'))
+        setLoadFailed(true)
       }
     }
     load()
     return () => controller.abort()
   }, [])
 
+  const rows = spaces === null ? null : spaceRowsOf(spaces)
+
   return (
     <section className="settings-section">
       <h2 className="settings-section__title"><Trans>Spaces</Trans></h2>
-      {loadError && <div className="flash flash--error" role="alert">{loadError}</div>}
+      {loadFailed && <div className="flash flash--error" role="alert">{i18n._('Could not load your spaces.')}</div>}
       {rows && rows.length === 0 && <p className="settings-about__line"><Trans>You are not in any space yet.</Trans></p>}
       {rows && rows.length > 0 && (
         <div className="instance-list">

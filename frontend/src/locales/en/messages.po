@@ -8,11 +8,6 @@ msgstr ""
 "Language: en\n"
 
 #. js-lingui-explicit-id
-#: src/lib/languageChoice.ts
-msgid "Automatic ({language})"
-msgstr "Automatic ({language})"
-
-#. js-lingui-explicit-id
 #: src/page.tsx
 msgid "Home | OpenMaintenance"
 msgstr "Home | OpenMaintenance"
@@ -2041,6 +2036,11 @@ msgstr "Could not create the account. Try again."
 #: src/lib/inviteForm.ts
 msgid "Could not join the space. Try again."
 msgstr "Could not join the space. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/languageChoice.ts
+msgid "Automatic ({language})"
+msgstr "Automatic ({language})"
 
 #. js-lingui-explicit-id
 #: src/lib/logWorkResult.ts
@@ -4317,6 +4317,14 @@ msgstr "Keep the hour meter reading?"
 #: src/components/ReadingDoubtModal.tsx
 msgid "Keep the reading"
 msgstr "Keep the reading"
+
+#: src/components/LanguageSection.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/components/LanguageSection.tsx
+msgid "Language and region"
+msgstr "Language and region"
 
 #: src/pages/EquipmentReportPage.tsx
 msgid "Last interventions"

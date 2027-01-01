@@ -67,6 +67,13 @@ export function getStoredLanguage(): Language | null {
   return SUPPORTED_LANGUAGES.includes(stored as Language) ? (stored as Language) : null
 }
 
+const languageListeners = new Set<() => void>()
+
+export function subscribeStoredLanguage(listener: () => void): () => void {
+  languageListeners.add(listener)
+  return () => { languageListeners.delete(listener) }
+}
+
 /**
  * Save the language choice in the browser.
  * Use null to clear (Automatic).
@@ -78,6 +85,7 @@ export function setStoredLanguage(language: Language | null): void {
   } else {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
   }
+  languageListeners.forEach(listener => listener())
 }
 
 /**

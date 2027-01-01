@@ -1,10 +1,10 @@
 import { StrictMode, useState, useEffect, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import { i18n } from '@lingui/core'
-import type { Messages } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { routeToPage } from '@/page'
 import { getStoredTheme, applyTheme } from '@/theme'
+import { activateLocale } from '@/activateLocale'
 import { 
   getFirstPaintLocale, 
   accountDiffersFromBrowser,
@@ -16,17 +16,7 @@ import {
 } from '@/lib/locale'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { messages as enMessages } from '@/locales/en/messages'
-import { messages as frMessages } from '@/locales/fr/messages'
-import { messages as esMessages } from '@/locales/es/messages'
 import '@/style.css'
-
-// Messages for each supported language
-const MESSAGES: Record<Language, Messages> = {
-  en: enMessages,
-  fr: frMessages,
-  es: esMessages,
-}
 
 let redrawApp: (() => void) | null = null
 
@@ -64,10 +54,7 @@ async function activateAccountLocaleAfterPaint(): Promise<void> {
         
         if (newLocale.bcp47 !== i18n.locale) {
           // Load and activate the new locale
-          i18n.loadAndActivate({
-            locale: newLocale.bcp47,
-            messages: MESSAGES[newLocale.language],
-          })
+          activateLocale(newLocale)
 
           // Force re-render with new locale
           redrawApp?.()
@@ -84,15 +71,8 @@ async function main(): Promise<void> {
   // Get the locale for first paint (saved choice, else the browser's languages)
   const firstPaintLocale = getFirstPaintLocale()
 
-  // Load and activate the initial locale with its messages
-  const initialMessages = MESSAGES[firstPaintLocale.language]
-  i18n.loadAndActivate({
-    locale: firstPaintLocale.bcp47,
-    messages: initialMessages,
-  })
-
-  // Set the html lang attribute from the first paint
-  document.documentElement.lang = firstPaintLocale.language
+  // Load and activate the initial locale, <html lang> included
+  activateLocale(firstPaintLocale)
 
   const page = await routeToPage(window.location.pathname)
   document.title = page.title
@@ -101,6 +81,10 @@ async function main(): Promise<void> {
   if (page.replaceUrl !== undefined) {
     window.history.replaceState(window.history.state, '', page.replaceUrl + window.location.search + window.location.hash)
   }
+
+  i18n.on('change', () => {
+    routeToPage(window.location.pathname).then(next => { document.title = next.title })
+  })
 
   // Create the app with locale state for live language switching
   function AppWithLocale() {
