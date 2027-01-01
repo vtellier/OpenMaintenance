@@ -123,6 +123,30 @@ msgid "Invite | OpenMaintenance"
 msgstr "Invitation | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+msgid "Current password"
+msgstr "Mot de passe actuel"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "New password"
+msgstr "Nouveau mot de passe"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Repeat"
+msgstr "Répéter"
+
+#. js-lingui-explicit-id
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Password"
+msgstr "Mot de passe"
+
+#. js-lingui-explicit-id
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome."
 msgstr "Bienvenue."
@@ -830,9 +854,28 @@ msgstr "Il peut être en retard : l'application ne connaît pas le relevé du co
 msgid "Nothing lives at {0}"
 msgstr "Rien ne se trouve à {0}"
 
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Hide password"
+msgstr "Masquer le mot de passe"
+
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Show password"
+msgstr "Afficher le mot de passe"
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "← Back"
+msgstr "← Retour"
+
 #: src/pages/AgentsPage.tsx
 msgid "AI agents"
 msgstr "Agents IA"
+
+#: src/pages/InvitePage.tsx
+msgid "Back to the password"
+msgstr "Retour au mot de passe"
 
 #: src/pages/SetAsidePage.tsx
 msgid "Can't do yet"
@@ -842,9 +885,40 @@ msgstr "Pas encore faisable"
 msgid "Change password"
 msgstr "Changer le mot de passe"
 
+#: src/pages/ChangePasswordPage.tsx
+msgid "Changing your password also ends the access of your connected AI agents."
+msgstr "Changer votre mot de passe met aussi fin à l'accès de vos agents IA connectés."
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Checking…"
+msgstr "Vérification…"
+
+#. placeholder {0}: link.username
+#: src/pages/SetPasswordPage.tsx
+msgid "Choose a password for <0>{0}</0>"
+msgstr "Choisissez un mot de passe pour <0>{0}</0>"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Code"
+msgstr "Code"
+
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Correct reading"
 msgstr "Corriger la lecture"
+
+#: src/pages/InvitePage.tsx
+msgid "Create account"
+msgstr "Créer un compte"
+
+#: src/pages/InvitePage.tsx
+msgid "Create an account instead"
+msgstr "Créer un compte à la place"
+
+#: src/pages/InvitePage.tsx
+msgid "Creating..."
+msgstr "Création..."
 
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Delete equipment"
@@ -854,10 +928,23 @@ msgstr "Supprimer l'équipement"
 msgid "Edit equipment"
 msgstr "Modifier l'équipement"
 
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Saisissez le code à 6 chiffres de votre application d'authentification."
+
 #: src/components/NavBar.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "Equipment"
 msgstr "Équipement"
+
+#: src/pages/SignInPage.tsx
+msgid "Forgot your password? Ask the person who runs this OpenMaintenance."
+msgstr "Mot de passe oublié ? Demandez à la personne qui gère cette instance OpenMaintenance."
+
+#: src/components/PasswordField.tsx
+msgid "Hide"
+msgstr "Masquer"
 
 #: src/components/NavBar.tsx
 #: src/pages/HistoryPage.tsx
@@ -868,16 +955,62 @@ msgstr "Historique"
 msgid "Home"
 msgstr "Accueil"
 
+#: src/pages/InvitePage.tsx
+msgid "I already have an account"
+msgstr "J'ai déjà un compte"
+
+#: src/pages/InvitePage.tsx
+msgid "Join {spaceName}"
+msgstr "Rejoindre {spaceName}"
+
+#: src/pages/InvitePage.tsx
+msgid "Joining..."
+msgstr "Adhésion..."
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Loading..."
+msgstr "Chargement..."
+
 #: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
 #: src/pages/LogWorkPage.tsx
 msgid "Log work"
 msgstr "Saisir une intervention"
 
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
+msgstr "Téléphone perdu ? Saisissez l'un de vos codes de récupération à la place. S'il ne vous en reste aucun, demandez à la personne qui gère cette instance OpenMaintenance."
+
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
 msgstr "Plus ici"
+
+#: src/pages/InvitePage.tsx
+msgid "Not you? Sign out"
+msgstr "Ce n'est pas vous ? Déconnectez-vous"
+
+#: src/pages/InvitePage.tsx
+msgid "Open {spaceName}"
+msgstr "Ouvrir {spaceName}"
+
+#: src/pages/SetPasswordPage.tsx
+msgid "Password saved. Sign in with it and a code from your app."
+msgstr "Mot de passe enregistré. Connectez-vous avec lui et un code de votre application."
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Saving..."
+msgstr "Enregistrement..."
 
 #: src/components/NavBar.tsx
 #: src/pages/SearchPage.tsx
@@ -893,6 +1026,49 @@ msgstr "Double facteur"
 msgid "Settings"
 msgstr "Paramètres"
 
+#: src/components/PasswordField.tsx
+msgid "Show"
+msgstr "Afficher"
+
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Sign in"
+msgstr "Connexion"
+
+#: src/pages/InvitePage.tsx
+msgid "Sign in and join"
+msgstr "Se connecter et rejoindre"
+
+#: src/pages/InvitePage.tsx
+msgid "Sign out"
+msgstr "Déconnexion"
+
+#: src/pages/InvitePage.tsx
+msgid "Signing in..."
+msgstr "Connexion..."
+
+#: src/pages/SignInPage.tsx
+msgid "Signing in…"
+msgstr "Connexion…"
+
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Update hours"
 msgstr "Mettre à jour les heures"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Verify"
+msgstr "Vérifier"
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>."
+msgstr "Vous êtes connecté en tant que <0>{signedInAs}</0>."
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."
+msgstr "Vous êtes connecté en tant que <0>{signedInAs}</0>. Déconnectez-vous pour utiliser cette invitation."

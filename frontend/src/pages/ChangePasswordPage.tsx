@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { i18n } from '@lingui/core'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { PasswordField } from '@/components/PasswordField'
@@ -57,25 +58,25 @@ export function ChangePasswordPage() {
     content = (
       <form className="form-page" onSubmit={onSubmit}>
         <input type="text" className="visually-hidden" value={username} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
-        <PasswordField label="Current password" value={form.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" autoFocus />
-        <PasswordField label="New password" value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" hint={passwordHint()} />
-        <PasswordField label="Repeat" value={form.repeat} onChange={set('repeat')} autoComplete="new-password" />
-        <p className="page__hint">Changing your password also ends the access of your connected AI agents.</p>
+        <PasswordField label={i18n._('Current password')} value={form.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" autoFocus />
+        <PasswordField label={i18n._('New password')} value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" hint={passwordHint()} />
+        <PasswordField label={i18n._('Repeat')} value={form.repeat} onChange={set('repeat')} autoComplete="new-password" />
+        <p className="page__hint"><Trans>Changing your password also ends the access of your connected AI agents.</Trans></p>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="button button--main" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+          <button type="submit" className="button button--main" disabled={saving}>{saving ? <Trans>Saving...</Trans> : <Trans>Save</Trans>}</button>
         </div>
       </form>
     )
   } else if (error) {
     content = <div className="flash flash--error" role="alert">{error}</div>
   } else {
-    content = <p className="page__empty">Loading...</p>
+    content = <p className="page__empty"><Trans>Loading...</Trans></p>
   }
 
   return (
     <section className="page">
-      <a href="/settings" className="back-link">&larr; Back</a>
+      <a href="/settings" className="back-link"><Trans>&larr; Back</Trans></a>
       <h1><Trans>Change password</Trans></h1>
       {content}
     </section>

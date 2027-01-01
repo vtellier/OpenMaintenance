@@ -1,4 +1,6 @@
 import { useId, useState } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 
 interface PasswordFieldProps {
   label: string
@@ -34,11 +36,11 @@ export function PasswordField({ label, value, onChange, autoComplete, reveal = f
           <button
             type="button"
             className="button button--text password-field__toggle"
-            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-label={shown ? i18n._('Hide password') : i18n._('Show password')}
             aria-pressed={shown}
             onClick={() => setShown(!shown)}
           >
-            {shown ? 'Hide' : 'Show'}
+            {shown ? <Trans>Hide</Trans> : <Trans>Show</Trans>}
           </button>
         )}
       </div>

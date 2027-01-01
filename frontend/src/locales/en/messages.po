@@ -125,6 +125,30 @@ msgid "Invite | OpenMaintenance"
 msgstr "Invite | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+msgid "Current password"
+msgstr "Current password"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "New password"
+msgstr "New password"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Repeat"
+msgstr "Repeat"
+
+#. js-lingui-explicit-id
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Password"
+msgstr "Password"
+
+#. js-lingui-explicit-id
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome."
 msgstr "Welcome."
@@ -832,9 +856,28 @@ msgstr "It may be overdue: the app doesn't know the hour meter's reading."
 msgid "Nothing lives at {0}"
 msgstr "Nothing lives at {0}"
 
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Hide password"
+msgstr "Hide password"
+
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Show password"
+msgstr "Show password"
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "← Back"
+msgstr "← Back"
+
 #: src/pages/AgentsPage.tsx
 msgid "AI agents"
 msgstr "AI agents"
+
+#: src/pages/InvitePage.tsx
+msgid "Back to the password"
+msgstr "Back to the password"
 
 #: src/pages/SetAsidePage.tsx
 msgid "Can't do yet"
@@ -844,9 +887,40 @@ msgstr "Can't do yet"
 msgid "Change password"
 msgstr "Change password"
 
+#: src/pages/ChangePasswordPage.tsx
+msgid "Changing your password also ends the access of your connected AI agents."
+msgstr "Changing your password also ends the access of your connected AI agents."
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#. placeholder {0}: link.username
+#: src/pages/SetPasswordPage.tsx
+msgid "Choose a password for <0>{0}</0>"
+msgstr "Choose a password for <0>{0}</0>"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Code"
+msgstr "Code"
+
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Correct reading"
 msgstr "Correct reading"
+
+#: src/pages/InvitePage.tsx
+msgid "Create account"
+msgstr "Create account"
+
+#: src/pages/InvitePage.tsx
+msgid "Create an account instead"
+msgstr "Create an account instead"
+
+#: src/pages/InvitePage.tsx
+msgid "Creating..."
+msgstr "Creating..."
 
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Delete equipment"
@@ -856,10 +930,23 @@ msgstr "Delete equipment"
 msgid "Edit equipment"
 msgstr "Edit equipment"
 
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Enter the 6-digit code from your authenticator app."
+
 #: src/components/NavBar.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "Equipment"
 msgstr "Equipment"
+
+#: src/pages/SignInPage.tsx
+msgid "Forgot your password? Ask the person who runs this OpenMaintenance."
+msgstr "Forgot your password? Ask the person who runs this OpenMaintenance."
+
+#: src/components/PasswordField.tsx
+msgid "Hide"
+msgstr "Hide"
 
 #: src/components/NavBar.tsx
 #: src/pages/HistoryPage.tsx
@@ -870,16 +957,62 @@ msgstr "History"
 msgid "Home"
 msgstr "Home"
 
+#: src/pages/InvitePage.tsx
+msgid "I already have an account"
+msgstr "I already have an account"
+
+#: src/pages/InvitePage.tsx
+msgid "Join {spaceName}"
+msgstr "Join {spaceName}"
+
+#: src/pages/InvitePage.tsx
+msgid "Joining..."
+msgstr "Joining..."
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Loading..."
+msgstr "Loading..."
+
 #: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
 #: src/pages/LogWorkPage.tsx
 msgid "Log work"
 msgstr "Log work"
 
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
+msgstr "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
+
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
 msgstr "Not here any more"
+
+#: src/pages/InvitePage.tsx
+msgid "Not you? Sign out"
+msgstr "Not you? Sign out"
+
+#: src/pages/InvitePage.tsx
+msgid "Open {spaceName}"
+msgstr "Open {spaceName}"
+
+#: src/pages/SetPasswordPage.tsx
+msgid "Password saved. Sign in with it and a code from your app."
+msgstr "Password saved. Sign in with it and a code from your app."
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Saving..."
+msgstr "Saving..."
 
 #: src/components/NavBar.tsx
 #: src/pages/SearchPage.tsx
@@ -895,6 +1028,49 @@ msgstr "Second factor"
 msgid "Settings"
 msgstr "Settings"
 
+#: src/components/PasswordField.tsx
+msgid "Show"
+msgstr "Show"
+
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/pages/InvitePage.tsx
+msgid "Sign in and join"
+msgstr "Sign in and join"
+
+#: src/pages/InvitePage.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/pages/InvitePage.tsx
+msgid "Signing in..."
+msgstr "Signing in..."
+
+#: src/pages/SignInPage.tsx
+msgid "Signing in…"
+msgstr "Signing in…"
+
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Update hours"
 msgstr "Update hours"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Username"
+msgstr "Username"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Verify"
+msgstr "Verify"
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>."
+msgstr "You are signed in as <0>{signedInAs}</0>."
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."
+msgstr "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."

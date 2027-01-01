@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { AccountsApi, InvitesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
@@ -147,7 +149,7 @@ export function InvitePage() {
     onJoinResult(result)
   }
 
-  if (invite === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
+  if (invite === null) return <AuthPage><p className="page__empty"><Trans>Loading...</Trans></p></AuthPage>
   if (invite.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{inviteExpiredMessage()}</div></AuthPage>
   if (invite.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{invite.message}</div></AuthPage>
 
@@ -157,7 +159,7 @@ export function InvitePage() {
     return (
       <AuthPage>
         <p className="auth-card__lead">{alreadyMemberMessage(spaceName)}</p>
-        <a className="button button--main auth-card__submit" href={spacePath(alreadyIn)}>Open {spaceName}</a>
+        <a className="button button--main auth-card__submit" href={spacePath(alreadyIn)}><Trans>Open {spaceName}</Trans></a>
       </AuthPage>
     )
   }
@@ -166,8 +168,8 @@ export function InvitePage() {
     if (spaceName === null) {
       return (
         <AuthPage>
-          <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>. Sign out to use this invite.</p>
-          <button type="button" className="button button--main auth-card__submit" onClick={onSignOut}>Sign out</button>
+          <p className="auth-card__lead"><Trans>You are signed in as <strong>{signedInAs}</strong>. Sign out to use this invite.</Trans></p>
+          <button type="button" className="button button--main auth-card__submit" onClick={onSignOut}><Trans>Sign out</Trans></button>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
         </AuthPage>
       )
@@ -175,11 +177,11 @@ export function InvitePage() {
     return (
       <AuthPage>
         <InviteLead spaceName={spaceName} />
-        <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>.</p>
+        <p className="auth-card__lead"><Trans>You are signed in as <strong>{signedInAs}</strong>.</Trans></p>
         <button type="button" className="button button--main auth-card__submit" onClick={onJoin} disabled={saving}>
-          {saving ? 'Joining...' : `Join ${spaceName}`}
+          {saving ? <Trans>Joining...</Trans> : <Trans>Join {spaceName}</Trans>}
         </button>
-        <button type="button" className="button button--secondary auth-card__submit" onClick={onSignOut} disabled={saving}>Not you? Sign out</button>
+        <button type="button" className="button button--secondary auth-card__submit" onClick={onSignOut} disabled={saving}><Trans>Not you? Sign out</Trans></button>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
       </AuthPage>
     )
@@ -191,9 +193,9 @@ export function InvitePage() {
       <AuthPage>
         <form onSubmit={onVerify}>
           <InviteLead spaceName={spaceName} />
-          <p className="auth-card__lead">Enter the 6-digit code from your authenticator app.</p>
+          <p className="auth-card__lead"><Trans>Enter the 6-digit code from your authenticator app.</Trans></p>
           <div className="form-field">
-            <label className="form-field__label" htmlFor="invite-code">Code</label>
+            <label className="form-field__label" htmlFor="invite-code"><Trans>Code</Trans></label>
             <input
               id="invite-code"
               type="text"
@@ -208,11 +210,11 @@ export function InvitePage() {
           </div>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
           <button type="submit" className="button button--main auth-card__submit" disabled={saving || code === ''}>
-            {saving ? 'Checking…' : 'Verify'}
+            {saving ? <Trans>Checking…</Trans> : <Trans>Verify</Trans>}
           </button>
         </form>
-        <p className="auth-card__note">Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</p>
-        <button type="button" className="link-button" onClick={() => { setAskingCode(false); setError(null) }}>Back to the password</button>
+        <p className="auth-card__note"><Trans>Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</Trans></p>
+        <button type="button" className="link-button" onClick={() => { setAskingCode(false); setError(null) }}><Trans>Back to the password</Trans></button>
       </AuthPage>
     )
   }
@@ -223,7 +225,7 @@ export function InvitePage() {
         <form onSubmit={onSubmit}>
           <InviteLead spaceName={spaceName} />
           <div className="form-field">
-            <label className="form-field__label" htmlFor="invite-username">Username</label>
+            <label className="form-field__label" htmlFor="invite-username"><Trans>Username</Trans></label>
             <input
               id="invite-username"
               type="text"
@@ -236,13 +238,13 @@ export function InvitePage() {
               autoFocus
             />
           </div>
-          <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
+          <PasswordField label={i18n._('Password')} value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
           {error && <div className="flash flash--error" role="alert">{error}</div>}
           <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
-            {saving ? 'Signing in...' : 'Sign in and join'}
+            {saving ? <Trans>Signing in...</Trans> : <Trans>Sign in and join</Trans>}
           </button>
         </form>
-        <button type="button" className="link-button" onClick={() => { setHaveAccount(false); setError(null) }}>Create an account instead</button>
+        <button type="button" className="link-button" onClick={() => { setHaveAccount(false); setError(null) }}><Trans>Create an account instead</Trans></button>
       </AuthPage>
     )
   }
@@ -252,7 +254,7 @@ export function InvitePage() {
       <form onSubmit={onSubmit}>
         <InviteLead spaceName={spaceName} />
         <div className="form-field">
-          <label className="form-field__label" htmlFor="invite-username">Username</label>
+          <label className="form-field__label" htmlFor="invite-username"><Trans>Username</Trans></label>
           <input
             id="invite-username"
             type="text"
@@ -268,16 +270,16 @@ export function InvitePage() {
             ? <p className="form-field__error" role="alert">{usernameError}</p>
             : <p className="form-field__hint">{usernameHint()}</p>}
         </div>
-        <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal />
-        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint()} />
+        <PasswordField label={i18n._('Password')} value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal />
+        <PasswordField label={i18n._('Repeat')} value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint()} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
-          {saving ? 'Creating...' : 'Create account'}
+          {saving ? <Trans>Creating...</Trans> : <Trans>Create account</Trans>}
         </button>
       </form>
       {spaceName !== null && (
         <button type="button" className="link-button" onClick={() => { setHaveAccount(true); setError(null); setUsernameError(null) }}>
-          I already have an account
+          <Trans>I already have an account</Trans>
         </button>
       )}
     </AuthPage>
