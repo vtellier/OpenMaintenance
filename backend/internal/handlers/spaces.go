@@ -69,7 +69,7 @@ func (h *Handler) CreateSpace(ctx echo.Context) error {
 	}
 	name, nerr := spaces.ValidateName(in.Name)
 	if nerr != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(nerr.Error()))
+		return refuse(ctx, http.StatusBadRequest, nerr)
 	}
 	drawing := spaces.DrawingNone
 	if in.Drawing != nil {
@@ -156,10 +156,10 @@ func (h *Handler) UpdateSpace(ctx echo.Context, slug string) error {
 	}
 	name, nerr := spaces.ValidateName(in.Name)
 	if nerr != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(nerr.Error()))
+		return refuse(ctx, http.StatusBadRequest, nerr)
 	}
 	if serr := spaces.ValidateSlug(in.Slug); serr != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(serr.Error()))
+		return refuse(ctx, http.StatusBadRequest, serr)
 	}
 	// Without a drawing, the space keeps its own.
 	drawing := space.Drawing
@@ -170,7 +170,7 @@ func (h *Handler) UpdateSpace(ctx echo.Context, slug string) error {
 		drawing = string(*in.Drawing)
 	}
 	if err := db.UpdateSpace(h.DB, space.ID, name, in.Slug, drawing, h.now()); errors.Is(err, db.ErrSlugTaken) {
-		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
+		return refuse(ctx, http.StatusConflict, err)
 	} else if err != nil {
 		return err
 	}

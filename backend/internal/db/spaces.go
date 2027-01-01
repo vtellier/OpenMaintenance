@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/spaces"
 )
 
@@ -17,7 +19,7 @@ const (
 
 var (
 	ErrSpaceNotFound = errors.New("Space not found")
-	ErrSlugTaken     = errors.New("This address is taken.")
+	ErrSlugTaken     = apierror.New(generated.ErrorCodeSpaceAddressTaken, "This address is taken.", nil)
 	ErrLastOwner     = errors.New("A space needs at least one owner.")
 	// ErrNotMember says the account is not in the space, or does not exist.
 	ErrNotMember = errors.New("not a member of the space")

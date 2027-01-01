@@ -3562,6 +3562,12 @@ components:
         - token_not_found
         - space_not_found
         - owners_only
+        - space_name_required
+        - space_name_too_long
+        - space_address_length
+        - space_address_characters
+        - space_address_dash
+        - space_address_taken
         - already_member
         - reading_lower
         - reading_not_first
@@ -3571,6 +3577,8 @@ components:
         username_invalid: [min, max]
         token_name_invalid: [min, max]
         too_many_tokens: [max]
+        space_name_too_long: [max]
+        space_address_length: [min, max]
         reading_lower: [current]
     AccountInfo:
       type: object

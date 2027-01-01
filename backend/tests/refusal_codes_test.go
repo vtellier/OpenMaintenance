@@ -263,3 +263,24 @@ func TestRefusalCodes_SpaceAccess(t *testing.T) {
 	expectRefusal(t, do(open, http.MethodGet, "/api/spaces/nowhere/equipments", nil),
 		http.StatusNotFound, "space_not_found", "Space not found", nil)
 }
+
+func TestRefusalCodes_SpaceNameAndAddress(t *testing.T) {
+	w := newSpaceWorld(t)
+	create := func(name string) *httptest.ResponseRecorder {
+		return as(w.e, w.bob, http.MethodPost, "/api/spaces", map[string]string{"name": name})
+	}
+	for _, rec := range []*httptest.ResponseRecorder{create("  "), putSpace(w, w.bob, "our-boat", "", "boat")} {
+		expectRefusal(t, rec, http.StatusBadRequest, "space_name_required", "Name is required", nil)
+	}
+	for _, rec := range []*httptest.ResponseRecorder{create(strings.Repeat("a", 101)), putSpace(w, w.bob, "our-boat", strings.Repeat("a", 101), "boat")} {
+		expectRefusal(t, rec, http.StatusBadRequest, "space_name_too_long", "Name needs at most 100 characters.", map[string]any{"max": 100.0})
+	}
+	expectRefusal(t, putSpace(w, w.bob, "our-boat", "Boat", "a"), http.StatusBadRequest,
+		"space_address_length", "The address needs 2 to 40 characters.", map[string]any{"min": 2.0, "max": 40.0})
+	expectRefusal(t, putSpace(w, w.bob, "our-boat", "Boat", "My Boat"), http.StatusBadRequest,
+		"space_address_characters", "The address can only have the letters a to z in lower case, digits and -.", nil)
+	expectRefusal(t, putSpace(w, w.bob, "our-boat", "Boat", "-boat"), http.StatusBadRequest,
+		"space_address_dash", "The address cannot start or end with -.", nil)
+	expectRefusal(t, putSpace(w, w.bob, "our-boat", "Boat", "my-space"), http.StatusConflict,
+		"space_address_taken", "This address is taken.", nil)
+}
