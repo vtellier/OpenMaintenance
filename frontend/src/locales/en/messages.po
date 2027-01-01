@@ -125,6 +125,40 @@ msgid "Invite | OpenMaintenance"
 msgstr "Invite | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/pastWork.ts
+#: src/lib/taskPage.ts
+#: src/pages/HistoryPage.tsx
+msgid "Equipment"
+msgstr "Equipment"
+
+#. js-lingui-explicit-id
+#: src/pages/HistoryPage.tsx
+msgid "Groups"
+msgstr "Groups"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/pages/LogWorkPage.tsx
+msgid "Log work"
+msgstr "Log work"
+
+#. js-lingui-explicit-id
+#: src/pages/LogWorkPage.tsx
+msgid "Filter tasks"
+msgstr "Filter tasks"
+
+#. js-lingui-explicit-id
+#: src/pages/LogWorkPage.tsx
+msgid "Filter by task or equipment"
+msgstr "Filter by task or equipment"
+
+#. js-lingui-explicit-id
+#: src/pages/LogWorkPage.tsx
+msgid "What did you fix?"
+msgstr "What did you fix?"
+
+#. js-lingui-explicit-id
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome."
 msgstr "Welcome."
@@ -134,6 +168,38 @@ msgstr "Welcome."
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome, {0}."
 msgstr "Welcome, {0}."
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+msgid "Saved."
+msgstr "Saved."
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+msgid "Job deleted."
+msgstr "Job deleted."
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+msgid "Job #{id}"
+msgstr "Job #{id}"
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+msgid "Delete this job"
+msgstr "Delete this job"
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "More actions for {name}"
+msgstr "More actions for {name}"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: space.name
@@ -148,18 +214,8 @@ msgstr "Task #{id}"
 
 #. js-lingui-explicit-id
 #: src/pages/TaskPage.tsx
-msgid "Edit"
-msgstr "Edit"
-
-#. js-lingui-explicit-id
-#: src/pages/TaskPage.tsx
 msgid "Delete task"
 msgstr "Delete task"
-
-#. js-lingui-explicit-id
-#: src/pages/TaskPage.tsx
-msgid "More actions for {name}"
-msgstr "More actions for {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/dueText.ts
@@ -638,6 +694,7 @@ msgstr "{count, plural, one {Too many attempts. Try again in {amount} minute.} o
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentGroups.ts
+#: src/lib/logWorkStep1.ts
 msgid "Overdue"
 msgstr "Overdue"
 
@@ -657,9 +714,49 @@ msgid "OK"
 msgstr "OK"
 
 #. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "{from} – {to}"
+msgstr "{from} – {to}"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Since {date}"
+msgstr "Since {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Until {date}"
+msgstr "Until {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Dates"
+msgstr "Dates"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Failed to load history"
+msgstr "Failed to load history"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Nothing matches these filters."
+msgstr "Nothing matches these filters."
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Nothing logged yet. Work you log appears here."
+msgstr "Nothing logged yet. Work you log appears here."
+
+#. js-lingui-explicit-id
 #: src/lib/hourMeters.ts
 msgid "{name}, no reading yet"
 msgstr "{name}, no reading yet"
+
+#. js-lingui-explicit-id
+#: src/lib/hoursForm.ts
+msgid "Failed to correct the reading"
+msgstr "Failed to correct the reading"
 
 #. js-lingui-explicit-id
 #: src/lib/incomplete.ts
@@ -675,6 +772,207 @@ msgstr "never done, no in-service date"
 #: src/lib/incomplete.ts
 msgid "no hour meter reading"
 msgstr "no hour meter reading"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Edit the hour meter replacement"
+msgstr "Edit the hour meter replacement"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Hour meter replaced"
+msgstr "Hour meter replaced"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Edit this job"
+msgstr "Edit this job"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "one-off repair"
+msgstr "one-off repair"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "{equipment} · one-off repair"
+msgstr "{equipment} · one-off repair"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Old counter's last reading"
+msgstr "Old counter's last reading"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/lib/pastWork.ts
+msgid "Hour meter"
+msgstr "Hour meter"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Hours"
+msgstr "Hours"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Old counter's last reading *"
+msgstr "Old counter's last reading *"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/lib/logWorkStep2.ts
+msgid "Lower than the current {hours}. The equipment keeps its reading."
+msgstr "Lower than the current {hours}. The equipment keeps its reading."
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/lib/logWorkSave.ts
+msgid "No answer from the server. Check the history before saving again."
+msgstr "No answer from the server. Check the history before saving again."
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Failed to save job"
+msgstr "Failed to save job"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Failed to delete job"
+msgstr "Failed to delete job"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkResult.ts
+msgid "In the history"
+msgstr "In the history"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkResult.ts
+msgid "Something changed since. Delete these jobs from the history instead."
+msgstr "Something changed since. Delete these jobs from the history instead."
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkResult.ts
+msgid "Failed to undo the jobs"
+msgstr "Failed to undo the jobs"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkSave.ts
+msgid "Failed to save the jobs"
+msgstr "Failed to save the jobs"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkSave.ts
+msgid "{count, plural, one {{amount} job logged} other {{amount} jobs logged}}"
+msgstr "{count, plural, one {{amount} job logged} other {{amount} jobs logged}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+#: src/lib/taskPage.ts
+msgid "Can't do yet"
+msgstr "Can't do yet"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "Everything else"
+msgstr "Everything else"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "Out of service"
+msgstr "Out of service"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "{count, plural, =0 {Tick at least one task} one {Continue with {amount} job} other {Continue with {amount} jobs}}"
+msgstr "{count, plural, =0 {Tick at least one task} one {Continue with {amount} job} other {Continue with {amount} jobs}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "Could not load the tasks. Try again."
+msgstr "Could not load the tasks. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "This is today's reading. What did it show that day?"
+msgstr "This is today's reading. What did it show that day?"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "{count, plural, one {Save {amount} job} other {Save {amount} jobs}}"
+msgstr "{count, plural, one {Save {amount} job} other {Save {amount} jobs}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "Comment for all jobs"
+msgstr "Comment for all jobs"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "Comment"
+msgstr "Comment"
+
+#. js-lingui-explicit-id
+#: src/lib/meterReplacement.ts
+msgid "Reading of the hour meter in use on that date, replaced on {date} at {hours}."
+msgstr "Reading of the hour meter in use on that date, replaced on {date} at {hours}."
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Could not load the job. Try again."
+msgstr "Could not load the job. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Done on {date} · one-off repair"
+msgstr "Done on {date} · one-off repair"
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Done on {date}"
+msgstr "Done on {date}"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/pastWork.ts
+msgid "Place"
+msgstr "Place"
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Done by"
+msgstr "Done by"
+
+#. js-lingui-explicit-id
+#: src/components/ExpiryDateField.tsx
+#: src/lib/pastWork.ts
+msgid "New expiry date"
+msgstr "New expiry date"
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "Could not check the hour meter, so nothing was saved. Try again."
+msgstr "Could not check the hour meter, so nothing was saved. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading was removed since you opened this page. Check it, then save again."
+msgstr "The reading was removed since you opened this page. Check it, then save again."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading was removed since you opened this form. Check it, then save again."
+msgstr "The reading was removed since you opened this form. Check it, then save again."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading changed to {hours} since you opened this page. Check it, then save again."
+msgstr "The reading changed to {hours} since you opened this page. Check it, then save again."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading changed to {hours} since you opened this form. Check it, then save again."
+msgstr "The reading changed to {hours} since you opened this form. Check it, then save again."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts
@@ -758,16 +1056,6 @@ msgstr "Home"
 
 #. js-lingui-explicit-id
 #: src/lib/taskPage.ts
-msgid "Can't do yet"
-msgstr "Can't do yet"
-
-#. js-lingui-explicit-id
-#: src/lib/taskPage.ts
-msgid "Equipment"
-msgstr "Equipment"
-
-#. js-lingui-explicit-id
-#: src/lib/taskPage.ts
 msgid "History"
 msgstr "History"
 
@@ -777,6 +1065,7 @@ msgid "Search"
 msgstr "Search"
 
 #. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
 #: src/lib/taskPage.ts
 msgid "Task"
 msgstr "Task"
@@ -867,15 +1156,86 @@ msgid "It may be overdue: the app doesn't know the hour meter's reading."
 msgstr "It may be overdue: the app doesn't know the hour meter's reading."
 
 #. js-lingui-explicit-id
+#: src/components/DeleteInterventionModal.tsx
+msgid "Delete job"
+msgstr "Delete job"
+
+#. js-lingui-explicit-id
+#: src/components/DeleteInterventionModal.tsx
+msgid "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
+msgstr "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
+
+#. js-lingui-explicit-id
+#: src/components/DeleteInterventionModal.tsx
+msgid "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."
+msgstr "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/components/TaskFormModal.tsx
+msgid "Save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date."
+msgstr "A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "e.g. Replaced broken impeller"
+msgstr "e.g. Replaced broken impeller"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "What was fixed"
+msgstr "What was fixed"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "Date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "New counter's first reading"
+msgstr "New counter's first reading"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "e.g. Marina X, Home garage"
+msgstr "e.g. Marina X, Home garage"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "e.g. Self, Garage du Port"
+msgstr "e.g. Self, Garage du Port"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "Optional notes"
+msgstr "Optional notes"
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+msgid "{name}, hours"
+msgstr "{name}, hours"
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+msgid "{name}: new expiry date"
+msgstr "{name}: new expiry date"
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+msgid "{name} · one-off repair"
+msgstr "{name} · one-off repair"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: path
 #: src/components/NotFound.tsx
 msgid "Nothing lives at {0}"
 msgstr "Nothing lives at {0}"
-
-#. js-lingui-explicit-id
-#: src/components/TaskFormModal.tsx
-msgid "Save"
-msgstr "Save"
 
 #. js-lingui-explicit-id
 #: src/components/TaskFormModal.tsx
@@ -897,6 +1257,38 @@ msgstr "e.g. 6"
 msgid "e.g. 100"
 msgstr "e.g. 100"
 
+#: src/components/FullInterventionModal.tsx
+msgid "-- Select equipment --"
+msgstr "-- Select equipment --"
+
+#: src/components/FullInterventionModal.tsx
+msgid "-- Select task --"
+msgstr "-- Select task --"
+
+#: src/components/LogWorkStep2.tsx
+msgid "+ Comment"
+msgstr "+ Comment"
+
+#: src/pages/HistoryPage.tsx
+msgid "+ Log work"
+msgstr "+ Log work"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "<0>{equipmentName}</0> has no reading yet."
+msgstr "<0>{equipmentName}</0> has no reading yet."
+
+#: src/components/CounterQuestionModal.tsx
+msgid "<0>{equipmentName}</0> reads {hours}. Was that read on the new hour meter, fitted on {date}?"
+msgstr "<0>{equipmentName}</0> reads {hours}. Was that read on the new hour meter, fitted on {date}?"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Add or remove jobs"
+msgstr "Add or remove jobs"
+
+#: src/pages/HistoryPage.tsx
+msgid "Add your first equipment"
+msgstr "Add your first equipment"
+
 #: src/components/TaskFormModal.tsx
 msgid "After a time or a number of hours"
 msgstr "After a time or a number of hours"
@@ -905,13 +1297,38 @@ msgstr "After a time or a number of hours"
 msgid "AI agents"
 msgstr "AI agents"
 
+#: src/pages/HistoryPage.tsx
+msgid "All equipment"
+msgstr "All equipment"
+
 #: src/pages/SetAsidePage.tsx
 msgid "Can't do yet"
 msgstr "Can't do yet"
 
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+msgid "Cannot be after today."
+msgstr "Cannot be after today."
+
+#: src/components/FullInterventionModal.tsx
+msgid "Change"
+msgstr "Change"
+
 #: src/pages/ChangePasswordPage.tsx
 msgid "Change password"
 msgstr "Change password"
+
+#: src/pages/HistoryPage.tsx
+msgid "Clear the filters"
+msgstr "Clear the filters"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Comment"
+msgstr "Comment"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Comment for this job only"
+msgstr "Comment for this job only"
 
 #: src/components/TaskFormModal.tsx
 msgid "Copy it from the maintenance schedule in the manual."
@@ -921,9 +1338,30 @@ msgstr "Copy it from the maintenance schedule in the manual."
 msgid "Correct reading"
 msgstr "Correct reading"
 
+#: src/components/ReadingDoubtModal.tsx
+msgid "Correct the reading"
+msgstr "Correct the reading"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Date"
+msgstr "Date"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Date *"
+msgstr "Date *"
+
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Delete equipment"
 msgstr "Delete equipment"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Done"
+msgstr "Done"
+
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+msgid "Done by"
+msgstr "Done by"
 
 #: src/pages/EquipmentEditPage.tsx
 msgid "Edit equipment"
@@ -934,6 +1372,10 @@ msgstr "Edit equipment"
 msgid "Equipment"
 msgstr "Equipment"
 
+#: src/components/FullInterventionModal.tsx
+msgid "Equipment *"
+msgstr "Equipment *"
+
 #: src/components/TaskFormModal.tsx
 msgid "Every, in months"
 msgstr "Every, in months"
@@ -942,6 +1384,11 @@ msgstr "Every, in months"
 msgid "Expiry date printed on it"
 msgstr "Expiry date printed on it"
 
+#: src/pages/HistoryPage.tsx
+msgid "From"
+msgstr "From"
+
+#: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Go to Home"
 msgstr "Go to Home"
@@ -955,12 +1402,25 @@ msgstr "History"
 msgid "Home"
 msgstr "Home"
 
+#: src/components/ReadingDoubtModal.tsx
+msgid "Keep the hour meter reading?"
+msgstr "Keep the hour meter reading?"
+
+#: src/components/ReadingDoubtModal.tsx
+msgid "Keep the reading"
+msgstr "Keep the reading"
+
 #: src/components/TaskFormModal.tsx
 msgid "Leave empty if you don't know it yet. The app will remind you to give it."
 msgstr "Leave empty if you don't know it yet. The app will remind you to give it."
 
+#: src/pages/HistoryPage.tsx
+msgid "Loading..."
+msgstr "Loading..."
+
 #: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
+#: src/pages/HistoryPage.tsx
 #: src/pages/LogWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Log work"
@@ -974,26 +1434,73 @@ msgstr "Maintenance program"
 msgid "Name *"
 msgstr "Name *"
 
+#: src/components/FullInterventionModal.tsx
+msgid "New counter's first reading *"
+msgstr "New counter's first reading *"
+
+#: src/components/ExpiryDateField.tsx
+msgid "New expiry date *"
+msgstr "New expiry date *"
+
 #: src/pages/TaskPage.tsx
 msgid "Next by hours"
 msgstr "Next by hours"
 
+#: src/pages/PastWorkPage.tsx
+msgid "No comment."
+msgstr "No comment."
+
 #: src/pages/TaskPage.tsx
 msgid "No description yet."
 msgstr "No description yet."
+
+#: src/pages/LogWorkPage.tsx
+msgid "No task matches."
+msgstr "No task matches."
 
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
 msgstr "Not here any more"
 
+#: src/components/CounterQuestionModal.tsx
+msgid "Not now"
+msgstr "Not now"
+
+#: src/pages/LogWorkPage.tsx
+msgid "On"
+msgstr "On"
+
 #: src/components/TaskFormModal.tsx
 msgid "On the date printed on it"
 msgstr "On the date printed on it"
 
+#: src/components/FullInterventionModal.tsx
+#: src/pages/LogWorkPage.tsx
+msgid "One-off repair"
+msgstr "One-off repair"
+
+#. placeholder {0}: equipment.name
+#: src/pages/PastWorkPage.tsx
+msgid "Open {0}"
+msgstr "Open {0}"
+
+#: src/pages/PastWorkPage.tsx
+msgid "Open the task"
+msgstr "Open the task"
+
 #: src/components/TaskFormModal.tsx
 msgid "Or every, in hours"
 msgstr "Or every, in hours"
+
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+msgid "Place"
+msgstr "Place"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Saving..."
+msgstr "Saving..."
 
 #: src/components/NavBar.tsx
 #: src/pages/SearchPage.tsx
@@ -1004,20 +1511,94 @@ msgstr "Search"
 msgid "Second factor"
 msgstr "Second factor"
 
+#: src/components/CounterQuestionModal.tsx
+msgid "Set it to {startHours}"
+msgstr "Set it to {startHours}"
+
 #: src/components/NavBar.tsx
 #: src/pages/SettingsPage.tsx
 msgid "Settings"
 msgstr "Settings"
 
+#: src/pages/HistoryPage.tsx
+msgid "Show more"
+msgstr "Show more"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Something else?"
+msgstr "Something else?"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Task *"
+msgstr "Task *"
+
+#: src/components/LogWorkStep2.tsx
+msgid "The date, photos, place, name and this comment go on every job above."
+msgstr "The date, photos, place, name and this comment go on every job above."
+
+#. placeholder {0}: doubt.equipmentName
+#: src/components/ReadingDoubtModal.tsx
+msgid "This job recorded {hours}, the current reading of <0>{0}</0>. The reading may have come from it."
+msgstr "This job recorded {hours}, the current reading of <0>{0}</0>. The reading may have come from it."
+
+#. placeholder {0}: doubt.equipmentName
+#: src/components/ReadingDoubtModal.tsx
+msgid "This replacement started the counter <0>{0}</0>'s reading, {hours}, was read on."
+msgstr "This replacement started the counter <0>{0}</0>'s reading, {hours}, was read on."
+
+#: src/pages/LogWorkPage.tsx
+msgid "Tick everything you did. You give the date and place once."
+msgstr "Tick everything you did. You give the date and place once."
+
+#: src/pages/HistoryPage.tsx
+msgid "To"
+msgstr "To"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Trying again..."
+msgstr "Trying again..."
+
+#: src/pages/LogWorkPage.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Undoing..."
+msgstr "Undoing..."
+
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Update hours"
 msgstr "Update hours"
+
+#: src/components/FullInterventionModal.tsx
+msgid "What the new or reset counter showed when it started, usually 0."
+msgstr "What the new or reset counter showed when it started, usually 0."
 
 #: src/components/TaskFormModal.tsx
 #: src/pages/TaskPage.tsx
 msgid "What to do"
 msgstr "What to do"
 
+#: src/components/FullInterventionModal.tsx
+msgid "What was done"
+msgstr "What was done"
+
+#: src/components/FullInterventionModal.tsx
+msgid "What was fixed *"
+msgstr "What was fixed *"
+
 #: src/components/TaskFormModal.tsx
 msgid "When is it due?"
 msgstr "When is it due?"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "Which counter is the reading on?"
+msgstr "Which counter is the reading on?"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "Yes, keep {hours}"
+msgstr "Yes, keep {hours}"
