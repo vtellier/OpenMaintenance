@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Since #397 a first visit follows the browser's languages, on every page; a saved choice wins over them ([gui/design.md](./gui/design.md#dates-and-numbers)). Settings has the [Language](./gui/settings.md#language-and-region) picker since #397; it has no region picker yet. French is complete since #395 and Spanish since #396.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Since #397 a first visit follows the browser's languages, on every page; a saved choice wins over them ([gui/design.md](./gui/design.md#dates-and-numbers)). Settings has the [Language and Region](./gui/settings.md#language-and-region) pickers since #397. French is complete since #395 and Spanish since #396.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -99,11 +99,11 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **First visit** | ✅ Built | With no choice, language and region come from the browser's languages, sign-in, code, invite and set-password pages included |
 | **Unchosen settings** | ✅ Built | Applying an account's choice saves only what the account chose |
 | **Language in Settings** | ✅ Built | Automatic, English, Français, Español; applies without a reload, kept in the browser and the account |
+| **Region in Settings** | ✅ Built | Automatic, then every region of the account API's table, with an example of a date and a number; applies without a reload, kept in the browser and the account |
 
 ### What remains planned (#385)
 
-The following parts of the spec are **not yet built**:
-- Settings UI for the region
+The marks of this page and of [Settings](./gui/settings.md#language-and-region) are still to be removed (#397).
 
 ## Two settings
 
@@ -143,6 +143,8 @@ The first of these that gives one:
 3. the region of the first tag of the browser's list that has one: `fr-CA` gives Canada;
 4. the usual region of the language in use: United States for English, France for French, Spain for Spanish.
 
+A region is an ISO 3166-1 alpha-2 code of the table the [account API](./accounts.md#language-and-region) accepts. A code outside it, from the browser or from storage, is not applied.
+
 The language and the region together make the locale given to `Intl`, a BCP 47 tag such as `en-FR`.
 
 ## Where the choice is kept
@@ -173,7 +175,7 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Ages and time left** ("12 days ago") are messages with a plural, and keep the limits of gui/design.md: days up to 60, then months.
 - **Names are sorted** by the rules of the language in use.
 - **A calendar date** is never moved by a timezone ([data-model.md](./data-model.md#calendar-dates-and-timestamps)).
-- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale, that of its main language in CLDR (`en-US`, `en-CA` for Canada), in Latin digits, and dates keep the language's words and order.
+- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale, that of its main language in CLDR (`en-US`, `en-CA` for Canada), in Latin digits, and dates keep the language's words and order. A browser that has no data for that main locale, as Chromium for Iceland's, writes numbers as the language's usual region does, never as the machine does.
 - **The browser's date and number fields** are drawn by the browser, in its own language. The app cannot change them.
 
 ## Words

@@ -37,10 +37,10 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Language and region
 
-**Language** is built (#397). **Region** and its example are not built yet: the region follows the account, the browser's saved copy or the browser. The section holds:
+Built (#397). The section holds:
 
 - **Language**: Automatic (default) / English / Français / Español, each under its own name. Automatic names the language it gives: "Automatic (Français)".
-- **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. An example of a date and a number stands below: "24 Apr 2027 · 12,500 h".
+- **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. Automatic names the region it gives: "Automatic (United States)". An example of a date and a number stands below, always of 24 April 2027 and 12,500 hours: "24 Apr 2027 · 12,500 h".
 
 A change applies at once, without a reload. It is saved in the browser, and in the account when signed in. When the account cannot be reached, the section says "Saved on this device only." The rules are in [localisation.md](../localisation.md).
 
@@ -326,7 +326,7 @@ Under the steps: "Only an administrator can add a connector. On the Free, Pro an
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |
 |    [ Show the tour ]                                 |
 |                                                      |
-|  Language and region (Region not built yet)          |
+|  Language and region                                 |
 |    Language   [ Automatic (English)       v ]        |
 |    Region     [ Automatic (United States) v ]        |
 |    Apr 24, 2027 · 12,500 h                           |
