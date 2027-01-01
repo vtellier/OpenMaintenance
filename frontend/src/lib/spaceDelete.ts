@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { formatNumber } from '@/lib/locale'
 import { failureOf } from '@/lib/accountFailure'
+import { ownersOnlyText } from '@/lib/refusals'
 import { spaceGone } from '@/lib/spaces'
 
 // The space's delete page (doc/gui/spaces.md, "Delete page"). The page only renders.
@@ -46,9 +47,9 @@ function listPositions(counts: DeleteCounts): Record<keyof DeleteCounts, ListPos
 export function deleteSummary(counts: DeleteCounts, members: number): string {
   const pos = listPositions(counts)
   if (pos.equipments === 'none' && pos.tasks === 'none' && pos.interventions === 'none' && pos.photos === 'none') {
-    return i18n._('The space is empty. {members, plural, one {Its {members} member loses access; their account stays.} other {Its {members} members lose access; their accounts stay.}} This cannot be undone.', { members })
+    return i18n._('The space is empty. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone.', { members, amountMembers: formatNumber(members) })
   }
-  return i18n._("This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {members} member loses access; their account stays.} other {Its {members} members lose access; their accounts stay.}} This cannot be undone.", {
+  return i18n._("This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone.", {
     posEquipments: pos.equipments,
     posTasks: pos.tasks,
     posInterventions: pos.interventions,
@@ -62,6 +63,7 @@ export function deleteSummary(counts: DeleteCounts, members: number): string {
     photos: counts.photos,
     amountPhotos: formatNumber(counts.photos),
     members,
+    amountMembers: formatNumber(members),
   })
 }
 
@@ -81,7 +83,7 @@ export async function deleteSpace(slug: string, api: SpaceDeleter): Promise<stri
     await api.deleteSpace({ slug })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: i18n._('Could not delete the space. Try again.'), byStatus: { 403: i18n._('Only an owner can do this.') } })
+    const failure = await failureOf(err, { fallback: i18n._('Could not delete the space. Try again.'), byStatus: { 403: ownersOnlyText() } })
     return failure.status === 404 ? spaceGone : failure.message
   }
 }

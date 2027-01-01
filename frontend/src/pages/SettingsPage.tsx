@@ -63,7 +63,7 @@ export function SettingsPage({ slug }: SettingsPageProps) {
 
   return (
     <section className="page">
-      <h1><Trans>Settings</Trans></h1>
+      <h1><Trans id="Settings">Settings</Trans></h1>
 
       {showSpacesSection(view) && <SpacesSection />}
 

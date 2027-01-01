@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
   canCorrect, canUpdateHours, currentReadingText, HoursCorrector, HoursUpdater, hoursUpdateFormOf, prefilledReading, readingFromInput,
@@ -179,5 +181,26 @@ describe('the Reading now to check before Update hours saves (#352)', () => {
     const form = hoursUpdateFormOf({ hours: 5000 })
     expect(updateHoursFieldsOf(form, false, 10)).toEqual([{ equipmentId: 10, shown: 5000, typed: false }])
     expect(updateHoursFieldsOf({ ...form, newHours: 5010 }, true, 10)).toEqual([{ equipmentId: 10, shown: 5000, typed: true }])
+  })
+})
+
+describe('the correction failure resolves when called, so a language change changes it', () => {
+  const FR = {
+    'Failed to correct the reading': 'Échec de la correction de la lecture',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the fallback reason in the language in use', async () => {
+    const api: HoursCorrector = {
+      correctEquipmentHours: async () => { throw new ResponseError(new Response('oops', { status: 500 })) },
+    }
+    expect(await saveCorrection(95, 3, api)).toBe('Échec de la correction de la lecture')
   })
 })

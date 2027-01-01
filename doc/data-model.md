@@ -312,7 +312,7 @@ Two refusals are only theirs, so that nothing sent is dropped silently:
 A maintenance program is often copied from a manual in one go. One request does it: `POST /api/spaces/{slug}/tasks/batch`, with `tasks`, a list of 1 to 100 of what `POST /tasks` takes (#373). The [MCP server](./mcp.md#changing) uses it; the web UI does not.
 
 - **All or nothing.** Every task is checked by the rules above, then all are stored in one transaction, or none.
-- **A refusal lists every task at fault**, not only the first: `400 {error, refusals: [{index, error}]}`, `index` being the task's place in the list, from 0, and `error` the reason the single route would give. A value of the wrong type is at fault like any other.
+- **A refusal lists every task at fault**, not only the first: `400 {error, code, refusals: [{index, error, code, params}]}`, `index` being the task's place in the list, from 0, and `error`, `code` and `params` those the single route would give ([what the server refuses](./localisation.md#what-the-server-refuses)). A value of the wrong type is at fault like any other.
 - **A list that is not 1 to 100 tasks** is refused with "tasks must list 1 to 100 tasks", without `refusals`.
 - **Names can repeat**, as with the single route. With `refuse_duplicate_names: true`, a task is at fault when another task of its equipment has its name, ignoring case and the spaces around it ("This equipment already has a task with this name"), or an earlier task of the list for the same equipment has it ("This name is twice in the list, first at place 0"). The check and the create are one transaction, so the same request sent twice, even at the same time, stores the tasks once.
 - **`201`** answers `tasks`, in the same order, with their computed fields. `today` works as on every task route ([Driving trigger and amount](#driving-trigger-and-amount)).
@@ -388,7 +388,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 
 Work is often logged at the end of a day, several tasks at once. One request does it: `POST /api/spaces/{slug}/interventions/batch`, with `interventions`, a list of 1 to 50 of what `POST /interventions` takes.
 
-- **All or nothing.** Each one is checked by the rules above, in the list's order, and all are stored in one transaction, with their effects on readings, expiry dates and [set-aside](#set-aside). When one is refused, nothing is stored: `400 {error, index}`, `index` being its place in the list, from 0.
+- **All or nothing.** Each one is checked by the rules above, in the list's order, and all are stored in one transaction, with their effects on readings, expiry dates and [set-aside](#set-aside). When one is refused, nothing is stored: `400 {error, code, params, index}`, `index` being its place in the list, from 0, and the rest what the single route would give ([what the server refuses](./localisation.md#what-the-server-refuses)).
 - **An hour-meter replacement** is refused in a batch: "Log an hour-meter replacement on its own".
 - **Two jobs for the same task** in a batch are accepted, as two requests would be.
 - **A job for a task takes the task's equipment**: another `equipment_id` is overwritten, or, with `refuse_other_equipment` set to true, refused.

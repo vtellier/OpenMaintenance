@@ -72,7 +72,7 @@ export function inviteLead(spaceName: string | null): InviteLead {
 }
 
 export function alreadyMemberMessage(spaceName: string): string {
-  return i18n._('You are already a member of {name}.', { name: spaceName })
+  return i18n._('You are already a member of {spaceName}.', { spaceName })
 }
 
 /** The part of the generated AccountsApi that the invite page reads the session through. */
@@ -122,7 +122,7 @@ export async function acceptInvite(token: string, form: InviteForm, api: InviteU
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: i18n._('Could not create the account. Try again.'), https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
-    if (failure.code === usernameTakenCode) return { kind: 'failed', field: 'username', message: i18n._('This username is taken.') }
+    if (failure.code === usernameTakenCode) return { kind: 'failed', field: 'username', message: failure.message }
     return { kind: 'failed', field: 'form', message: failure.message }
   }
 }

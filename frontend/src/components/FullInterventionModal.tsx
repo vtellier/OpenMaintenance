@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { useState } from 'react'
 import { EquipmentApi, InterventionApi } from '@generated/api'
 import type { Equipment } from '@generated/api/models/Equipment'
@@ -10,7 +12,7 @@ import { today } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, dateAfterToday, equipmentChoices, formTitle, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, readingFieldsOf, readingHint, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional, withReadingNow,
+  canSave, dateAfterToday, equipmentChoices, formTitle, hoursFieldLabel, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, readingFieldsOf, readingHint, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional, withReadingNow,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import { counterHint } from '@/lib/meterReplacement'
@@ -131,7 +133,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
       title={formTitle(form)}
       initialValues={initialValues}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSave(form, ctx)}
       saving={saving}
       onSave={() => { void onSave() }}
@@ -141,10 +143,10 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
       {mode !== 'pickers' && (
         <div className="form-field">
-          <span className="form-field__label">What was done</span>
+          <span className="form-field__label"><Trans>What was done</Trans></span>
           <p className="form-field__text">{whatWasDoneText(form, ctx)}</p>
           {mode === 'changeable' && !changing && (
-            <button type="button" className="button button--secondary" onClick={() => setChanging(true)}>Change</button>
+            <button type="button" className="button button--secondary" onClick={() => setChanging(true)}><Trans id="Change">Change</Trans></button>
           )}
         </div>
       )}
@@ -153,9 +155,9 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
         <>
           {equipmentIdFixed == null && (
             <div className="form-field">
-              <label className="form-field__label">Equipment *</label>
-              <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)}>
-                <option value="">-- Select equipment --</option>
+              <label className="form-field__label"><Trans>Equipment *</Trans></label>
+              <select aria-label={i18n._('Equipment')} value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)}>
+                <option value=""><Trans>-- Select equipment --</Trans></option>
                 {equipmentChoices(equipments).map(eq => (
                   <option key={eq.id} value={String(eq.id)}>{eq.label}</option>
                 ))}
@@ -165,20 +167,20 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
           <div className="form-field form-field--inline">
             <label className="form-field__checkbox-label">
-              <input type="checkbox" checked={form.isExceptional} onChange={e => setForm(withExceptional(form, e.target.checked))} /> One-off repair
+              <input type="checkbox" checked={form.isExceptional} onChange={e => setForm(withExceptional(form, e.target.checked))} /> <Trans>One-off repair</Trans>
             </label>
-            <span className="info-icon" data-tooltip="A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.">ⓘ</span>
+            <span className="info-icon" data-tooltip={i18n._('A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.')}>ⓘ</span>
           </div>
 
           <div className="form-field">
-            <label className="form-field__label">Task *</label>
+            <label className="form-field__label"><Trans>Task *</Trans></label>
             <select
-              aria-label="Task"
+              aria-label={i18n._('Task')}
               value={form.taskId != null ? String(form.taskId) : ''}
               onChange={e => set({ taskId: e.target.value ? parseInt(e.target.value, 10) : null })}
               disabled={form.isExceptional}
             >
-              <option value="">-- Select task --</option>
+              <option value=""><Trans>-- Select task --</Trans></option>
               {taskChoices(form, tasks).map(t => (
                 <option key={t.id} value={String(t.id)}>{t.name}</option>
               ))}
@@ -189,20 +191,20 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
       {form.isExceptional && (
         <div className="form-field">
-          <label className="form-field__label">What was fixed *</label>
-          <input placeholder="e.g. Replaced broken impeller" aria-label="What was fixed" value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
+          <label className="form-field__label"><Trans>What was fixed *</Trans></label>
+          <input placeholder={i18n._('e.g. Replaced broken impeller')} aria-label={i18n._('What was fixed')} value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
         </div>
       )}
 
       <div className="form-field">
-        <label className="form-field__label">Date *</label>
-        <input type="date" aria-label="Date" max={today()} value={form.date} onChange={e => set({ date: e.target.value })} />
-        {dateAfterToday(form) && <p className="form-field__error">Cannot be after today.</p>}
+        <label className="form-field__label"><Trans>Date *</Trans></label>
+        <input type="date" aria-label={i18n._('Date')} max={today()} value={form.date} onChange={e => set({ date: e.target.value })} />
+        {dateAfterToday(form) && <p className="form-field__error"><Trans>Cannot be after today.</Trans></p>}
       </div>
 
       {showsHours(form, ctx) && (
         <div className="form-field">
-          <label className="form-field__label">{hoursLabel(form)}{replacement ? ' *' : ''}</label>
+          <label className="form-field__label">{hoursFieldLabel(form)}</label>
           <input
             type="number"
             min="0"
@@ -219,37 +221,37 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
       {replacement && (
         <div className="form-field">
-          <label className="form-field__label">New counter&apos;s first reading *</label>
+          <label className="form-field__label"><Trans>New counter's first reading *</Trans></label>
           <input
             type="number"
             min="0"
-            aria-label="New counter's first reading"
+            aria-label={i18n._("New counter's first reading")}
             value={replacement.meterStart == null ? '' : String(replacement.meterStart)}
             onChange={e => set({ replacement: { meterStart: readingFromInput(e.target.value) } })}
           />
-          <p className="form-field__hint">What the new or reset counter showed when it started, usually 0.</p>
+          <p className="form-field__hint"><Trans>What the new or reset counter showed when it started, usually 0.</Trans></p>
         </div>
       )}
 
       {isExpiryTask(form, ctx) && <ExpiryDateField value={form.expiryDate} onChange={expiryDate => set({ expiryDate })} />}
 
       <div className="form-field">
-        <label className="form-field__label">Place</label>
-        <input placeholder="e.g. Marina X, Home garage" aria-label="Place" value={form.location} onChange={e => set({ location: e.target.value })} />
+        <label className="form-field__label"><Trans id="Place">Place</Trans></label>
+        <input placeholder={i18n._('e.g. Marina X, Home garage')} aria-label={i18n._('Place')} value={form.location} onChange={e => set({ location: e.target.value })} />
       </div>
 
       <div className="form-field">
-        <label className="form-field__label">Done by</label>
-        <input placeholder="e.g. Self, Garage du Port" value={form.performedBy} onChange={e => set({ performedBy: e.target.value })} />
+        <label className="form-field__label"><Trans id="Done by">Done by</Trans></label>
+        <input placeholder={i18n._('e.g. Self, Garage du Port')} value={form.performedBy} onChange={e => set({ performedBy: e.target.value })} />
       </div>
 
       <div className="form-field">
-        <label className="form-field__label">Comment</label>
-        <textarea placeholder="Optional notes" value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
+        <label className="form-field__label"><Trans id="Comment">Comment</Trans></label>
+        <textarea placeholder={i18n._('Optional notes')} value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
       </div>
 
       {/* Photos are added on the job's past-work page, not in the form. */}
-      {form.editId == null && <p className="photo-hint">Save the job to attach photos.</p>}
+      {form.editId == null && <p className="photo-hint"><Trans>Save the job to attach photos.</Trans></p>}
     </FormDialog>
   )
 }

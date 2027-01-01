@@ -328,6 +328,6 @@ describe('the invite messages in French', () => {
   })
 
   it('says the expired invite in French', () => {
-    expect(inviteExpiredMessage()).toBe("Cette invitation a expiré ou a déjà été utilisée. Demandez une nouvelle invitation à la personne qui vous l'a envoyée.")
+    expect(inviteExpiredMessage()).toBe("Cette invitation a expiré ou a déjà été utilisée. Demandez-en une nouvelle à la personne qui l'a envoyée.")
   })
 })

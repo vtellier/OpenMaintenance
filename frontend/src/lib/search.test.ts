@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import type { SearchItem, SearchResults } from '@generated/api'
 import {
-  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, passagePiecesOf, searchDebounceMs, searchFailedText, searchHref,
+  searchKinds, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, passagePiecesOf, searchDebounceMs, searchFailedText, searchHref,
   searchIntroText, searchMaxQuery, searchMinChars, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 
@@ -144,7 +146,7 @@ describe('searchRowOf', () => {
 
 describe('searchSectionsOf', () => {
   it('lists the four sections in the spec\'s order, with their headings, and skips the empty ones', () => {
-    expect(SEARCH_KINDS.map(k => k.heading)).toEqual(['Tasks', 'Equipment', 'Documents', 'Past work'])
+    expect(searchKinds().map(k => k.heading)).toEqual(['Tasks', 'Equipment', 'Documents', 'Past work'])
     const sections = searchSectionsOf(results({
       tasks: { total: 1, items: [item({ id: 1, name: 'T' })] },
       interventions: { total: 2, items: [item({ id: 2, name: 'P', date: new Date('2024-03-03T00:00:00Z') })] },
@@ -245,5 +247,56 @@ describe('the address Enter in the top bar search box opens', () => {
     expect(searchOpenHref('my-space', 'h')).toBeNull()
     expect(searchOpenHref('my-space', '')).toBeNull()
     expect(searchOpenHref('my-space', '  ')).toBeNull()
+  })
+})
+
+describe('the search texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'Tasks': 'Tâches',
+    'Equipment': 'Équipements',
+    'Documents': 'Documents',
+    'Past work': 'Travaux passés',
+    'Finds everything written in {name}: names, descriptions, comments on past work and document names.':
+      'Trouve tout ce qui est écrit dans {name} : noms, descriptions, commentaires des travaux passés et noms des documents.',
+    'Nothing found for \u201C{q}\u201D. Text inside PDFs and photos isn\'t searched.':
+      'Rien trouvé pour \u201C{q}\u201D. Le texte des PDF et des photos n’est pas recherché.',
+    'Could not search. Try again.': 'Recherche impossible. Réessayez.',
+    '{count, plural, one {Show all {amount}} other {Show all {amount}}}':
+      '{count, plural, one {Tout afficher ({amount})} other {Tout afficher les {amount}}}',
+    'File missing on the server': 'Fichier manquant sur le serveur',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the section headings in the language in use', () => {
+    const sections = searchSectionsOf(results({
+      tasks: { total: 1, items: [item({ id: 1, name: 'T' })] },
+      equipments: { total: 1, items: [item({ id: 2, name: 'E' })] },
+      documents: { total: 1, items: [item({ url: '/u', name: 'D' })] },
+      interventions: { total: 1, items: [item({ id: 3, name: 'P' })] },
+    }), 'my-space')
+    expect(sections.map(s => s.heading)).toEqual(['Tâches', 'Équipements', 'Documents', 'Travaux passés'])
+  })
+
+  it('resolves the intro, the nothing-found and the failed texts with their values inside', () => {
+    expect(searchIntroText('My space')).toBe('Trouve tout ce qui est écrit dans My space : noms, descriptions, commentaires des travaux passés et noms des documents.')
+    expect(nothingFoundText('gaskett')).toBe('Rien trouvé pour \u201Cgaskett\u201D. Le texte des PDF et des photos n’est pas recherché.')
+    expect(searchFailedText()).toBe('Recherche impossible. Réessayez.')
+  })
+
+  it('resolves the Show all label with its plural forms and the formatted count', () => {
+    expect(showAllText(1)).toBe('Tout afficher (1)')
+    expect(showAllText(34)).toBe('Tout afficher les 34')
+  })
+
+  it('resolves the missing-file note of a document row in the language in use', () => {
+    const row = searchRowOf('documents', item({ url: '/u', name: 'gone.pdf', mimeType: 'application/pdf', fileMissing: true }), 'my-space')
+    expect(row.value).toEqual({ text: 'Fichier manquant sur le serveur' })
   })
 })

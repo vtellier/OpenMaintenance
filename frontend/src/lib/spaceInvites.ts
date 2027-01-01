@@ -3,6 +3,8 @@ import { i18n } from '@lingui/core'
 import { failureOf } from '@/lib/accountFailure'
 import { inviteLink } from '@/lib/instance'
 import type { LinkResult } from '@/lib/instance'
+import { ownersOnlyText } from '@/lib/refusals'
+import { spaceNotFoundText } from '@/lib/spaces'
 
 // The space page's Invites (doc/gui/spaces.md, "Invites"; the rules are in
 // doc/spaces.md, "Invites into a space"). The admin's invites are in
@@ -26,10 +28,7 @@ export async function createSpaceInvite(slug: string, origin: string, api: Space
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: i18n._('Could not create the invite. Try again.'),
-      byStatus: {
-        403: i18n._('Only an owner can do this.'),
-        404: i18n._('This space does not exist, or you are not a member of it.'),
-      },
+      byStatus: { 403: ownersOnlyText(), 404: spaceNotFoundText.body() },
     })
     return { message: failure.message }
   }
@@ -48,7 +47,7 @@ export async function cancelSpaceInvite(id: number, api: SpaceInviteCanceller): 
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: i18n._('Could not cancel the invite. Try again.'),
-      byStatus: { 403: i18n._('Only an owner can do this.') },
+      byStatus: { 403: ownersOnlyText() },
       serverReason: false,
     })
     return failure.status === 404 ? null : failure.message

@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -37,8 +39,8 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 
 	// Checked before the equipment is stored so that a rejected request
 	// creates nothing.
-	if err := requireName(&input.Name); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	if requireName(&input.Name) != nil {
+		return refuse(ctx, 400, errNameRequired)
 	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
@@ -47,10 +49,10 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 		return err
 	}
 	if err := checkCommissioning(input); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 
 	equipment := equipmentMetadata(input)
@@ -118,7 +120,7 @@ func (h *Handler) PatchEquipment(ctx echo.Context, id int) error {
 		return err
 	}
 	if _, reading := changes["hours"]; reading && (existing.TracksHours || changes["tracks_hours"] != true) {
-		return ctx.JSON(400, map[string]string{"error": "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.", "code": readingNotFirstCode})
+		return refuse(ctx, 400, errReadingNotFirst)
 	}
 
 	current := *existing
@@ -136,8 +138,8 @@ func (h *Handler) PatchEquipment(ctx echo.Context, id int) error {
 // The caller holds h.rowEdits.
 func (h *Handler) editEquipment(ctx echo.Context, existing *models.Equipment, input *models.Equipment) error {
 	id := existing.ID
-	if err := requireName(&input.Name); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	if requireName(&input.Name) != nil {
+		return refuse(ctx, 400, errNameRequired)
 	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
@@ -146,10 +148,10 @@ func (h *Handler) editEquipment(ctx echo.Context, existing *models.Equipment, in
 		return err
 	}
 	if err := checkCommissioning(input); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 
 	// Recorded before the metadata so that a rejected reading changes nothing.
@@ -234,7 +236,7 @@ func (h *Handler) DeleteEquipment(ctx echo.Context, id int) error {
 	}
 	if err := dbpackage.DeleteEquipment(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+			return refuse(ctx, 404, errEquipmentRowNotFound)
 		}
 		return err
 	}
@@ -267,7 +269,7 @@ func (h *Handler) checkEquipmentGroup(ctx echo.Context, spaceID int64, groupID *
 	}
 	group, err := dbpackage.GetGroup(h.DB, *groupID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && group.SpaceID != spaceID) {
-		return true, ctx.JSON(400, map[string]string{"error": errGroupNotFound})
+		return true, refuse(ctx, 400, errGroupNotFound)
 	}
 	if err != nil {
 		return true, err
@@ -288,12 +290,14 @@ func latestAcceptedDate(now time.Time) time.Time {
 	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
 }
 
+var errNameRequired = apierror.New(generated.ErrorCodeNameRequired, "Name is required", nil)
+
 // requireName trims the name of an equipment or a task and refuses an empty
 // one (doc/data-model.md).
 func requireName(name *string) error {
 	*name = strings.TrimSpace(*name)
 	if *name == "" {
-		return refusal("Name is required")
+		return errNameRequired
 	}
 	return nil
 }
@@ -309,6 +313,13 @@ func checkCommissioning(in *models.Equipment) error {
 	}
 	return nil
 }
+
+var (
+	errDecommissioningFuture = apierror.New(generated.ErrorCodeDecommissioningFuture,
+		"Decommissioning date cannot be in the future", nil)
+	errDecommissioningBeforeCommissioning = apierror.New(generated.ErrorCodeDecommissioningBeforeCommissioning,
+		"Decommissioning date cannot be before the commissioning date", nil)
+)
 
 // checkDecommissioning checks a create or edit request's decommissioning
 // date (doc/data-model.md, "Decommissioning"). An empty one is none: it is
@@ -327,11 +338,11 @@ func checkDecommissioning(in *models.Equipment, now time.Time) error {
 		return errors.New("Decommissioning date must be a YYYY-MM-DD date")
 	}
 	if decommissioned.After(latestAcceptedDate(now)) {
-		return errors.New("Decommissioning date cannot be in the future")
+		return errDecommissioningFuture
 	}
 	if in.CommissionedAt != nil {
 		if commissioned, err := time.Parse("2006-01-02", *in.CommissionedAt); err == nil && decommissioned.Before(commissioned) {
-			return errors.New("Decommissioning date cannot be before the commissioning date")
+			return errDecommissioningBeforeCommissioning
 		}
 	}
 	return nil
@@ -347,23 +358,15 @@ func checkInputHours(in *models.Equipment) error {
 	return hourmeter.CheckReading(*in.Hours)
 }
 
-// readingLowerCode is the code of a reading refused as lower than the current
-// one, which the MCP server explains to an agent.
-const readingLowerCode = "reading_lower"
-
-// readingNotFirstCode names the refusal of a reading sent with the metadata of
-// an equipment whose hour-meter is already on.
-const readingNotFirstCode = "reading_not_first"
-
 // hourMeterError answers an hourmeter error: a broken hour-meter rule is a
 // bad request with its reason, anything else a server error.
 func hourMeterError(ctx echo.Context, err error) error {
-	if errors.Is(err, hourmeter.ErrBackwards) {
-		return ctx.JSON(400, map[string]string{"error": err.Error(), "code": readingLowerCode})
-	}
-	if errors.Is(err, hourmeter.ErrNotTracked) ||
-		errors.Is(err, hourmeter.ErrNegative) {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	var broken *apierror.Error
+	if errors.As(err, &broken) {
+		return refuse(ctx, 400, broken)
 	}
 	return err
 }
+
+var errReadingNotFirst = apierror.New(generated.ErrorCodeReadingNotFirst,
+	"hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.", nil)

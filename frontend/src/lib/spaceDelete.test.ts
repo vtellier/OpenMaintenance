@@ -44,6 +44,10 @@ describe('deleteSummary', () => {
     expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))
       .toBe('The space is empty. Its 1 member loses access; their account stays. This cannot be undone.')
   })
+  it('writes the number of members as the region does', () => {
+    expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1200))
+      .toBe('The space is empty. Its 1,200 members lose access; their accounts stay. This cannot be undone.')
+  })
   it('joins the counts that are left, in their order', () => {
     expect(deleteSummary({ equipments: 0, tasks: 2, interventions: 0, photos: 0 }, 1))
       .toBe("This deletes 2 tasks, with the equipment's documents. Its 1 member loses access; their account stays. This cannot be undone.")

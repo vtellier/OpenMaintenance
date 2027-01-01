@@ -1,11 +1,12 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { FormDialog } from '@/components/FormDialog'
 import { today } from '@/lib/calendar-date'
 import {
-  AT_HOURS_NEEDS_DATE, GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, atHoursLacksDate, canSaveGiveDates,
-  completedTasks, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
+  asksMeterNow, atHoursLacksDate, atHoursNeedsDate, canSaveGiveDates,
+  completedTasks, giveDatesHint, giveDatesTitle, neverDoneHref, neverDoneLabel, neverDoneLinkText, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
@@ -104,13 +105,13 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
       title={title}
       initialValues={newGiveDatesForm()}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveGiveDates(form, tasks, equipments, now)}
       onSave={onSave}
       saving={saving}
       onClose={dismiss}
     >
-      <p className="form-field__hint">{GIVE_DATES_HINT}</p>
+      <p className="form-field__hint">{giveDatesHint()}</p>
       {tasks.map(task => {
         if (task.id == null) return null
         const taskId = task.id
@@ -128,7 +129,7 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
             {failure && <div className="flash flash--error">{failure}</div>}
             {fields.lastDone && task.equipmentId != null && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>Last done</label>
+                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>{i18n._('Last done')}</label>
                 <input
                   id={`last-done-${taskId}`}
                   type="date"
@@ -137,14 +138,14 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
                   onChange={e => setLastDone(taskId, e.target.value)}
                 />
                 <p className="form-field__hint">
-                  {NEVER_DONE_LABEL}{' '}
-                  <a href={neverDoneHref(slug, task.equipmentId)}>{NEVER_DONE_LINK_TEXT}</a>
+                  {neverDoneLabel()}{' '}
+                  <a href={neverDoneHref(slug, task.equipmentId)}>{neverDoneLinkText()}</a>
                 </p>
               </div>
             )}
             {fields.atHours && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>At how many hours</label>
+                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>{i18n._('At how many hours')}</label>
                 <input
                   id={`at-hours-${taskId}`}
                   type="number"
@@ -153,12 +154,12 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
                   value={form.atHours[taskId] ?? ''}
                   onChange={e => setAtHours(taskId, e.target.value)}
                 />
-                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{AT_HOURS_NEEDS_DATE}</p>}
+                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{atHoursNeedsDate()}</p>}
               </div>
             )}
             {fields.expiryDate && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>Expiry date printed on it</label>
+                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>{i18n._('Expiry date printed on it')}</label>
                 <input
                   id={`expiry-date-${taskId}`}
                   type="date"
@@ -177,7 +178,7 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
         return (
           <div className="form-field" key={equipmentId}>
             <label className="form-field__label" htmlFor={`meter-now-${equipmentId}`}>
-              {severalMeters ? `Hour meter now (${eq.name ?? ''})` : 'Hour meter now'}
+              {severalMeters ? i18n._('Hour meter now ({name})', { name: eq.name ?? '' }) : i18n._('Hour meter now')}
             </label>
             <input
               id={`meter-now-${equipmentId}`}

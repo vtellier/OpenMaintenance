@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useEffect, useRef } from 'react'
 import { browserClock, startMessageTimer, type MessageTimer } from '@/lib/message'
 
@@ -51,7 +52,7 @@ export function Message({ text, onUndo, onExpire }: MessageProps) {
           <span className="message__text">{text}</span>
           {onUndo !== undefined && (
             <button type="button" className="message__undo" onClick={onUndo}>
-              Undo
+              {i18n._('Undo')}
             </button>
           )}
         </div>

@@ -211,7 +211,7 @@ describe('the sign-in messages in French', () => {
   })
 
   it('says the code step expired in French', () => {
-    expect(codeStepExpiredMessage()).toBe("L'étape du code a expiré. Connectez-vous à nouveau.")
+    expect(codeStepExpiredMessage()).toBe("La saisie du code a expiré. Reconnectez-vous.")
   })
 
   it('says a wrong code in French', async () => {

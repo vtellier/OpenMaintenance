@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { failureOf, httpsRefusedMessage, tooManyAttemptsMessage } from '@/lib/accountFailure'
 
@@ -17,6 +20,18 @@ describe('tooManyAttemptsMessage', () => {
     ['soon', 'Too many attempts. Try again later.'],
   ])('Retry-After %s', (retryAfter, want) => {
     expect(tooManyAttemptsMessage(retryAfter)).toBe(want)
+  })
+})
+
+describe('failureOf without an answer', () => {
+  it('says the server was not reached, in the language in use', async () => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+    try {
+      expect((await failureOf(new TypeError('Failed to fetch'), options)).message)
+        .toBe('⚠ Impossible de contacter le serveur OpenMaintenance.')
+    } finally {
+      i18n.loadAndActivate({ locale: 'en-US', messages: en })
+    }
   })
 })
 
@@ -49,7 +64,7 @@ describe('failureOf', () => {
 
   it('gives the code of the error body, whatever its text', async () => {
     expect(await failureOf(answer(400, { error: 'Autre texte.', code: 'wrong_current_password' }), options)).toEqual({
-      status: 400, message: 'Autre texte.', code: 'wrong_current_password',
+      status: 400, message: 'The current password is wrong.', code: 'wrong_current_password',
     })
   })
 

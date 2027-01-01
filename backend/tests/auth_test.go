@@ -443,8 +443,8 @@ func TestChangePassword_RefusesWithTheReasonAs400(t *testing.T) {
 	signIn(t, e, "maintenance.admin", goodPassword)
 }
 
-// Issue #45: a wrong current password carries a machine-readable code; the
-// other 400s do not.
+// Issue #45: a wrong current password carries a machine-readable code of its
+// own, which no other refusal has.
 func TestChangePassword_WrongCurrentPasswordHasACode(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
@@ -452,7 +452,7 @@ func TestChangePassword_WrongCurrentPasswordHasACode(t *testing.T) {
 
 	for name, tc := range map[string]struct{ current, next, code string }{
 		"wrong current password": {"not my password", "a brand new passphrase", "wrong_current_password"},
-		"a rule fails":           {goodPassword, "short", ""},
+		"a rule fails":           {goodPassword, "short", "password_too_short"},
 	} {
 		rec := do(e, http.MethodPut, "/api/account/password",
 			map[string]string{"current_password": tc.current, "new_password": tc.next}, c)

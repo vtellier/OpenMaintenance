@@ -6,6 +6,8 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // internalErrorBody is what a 500 answers (doc/server.md, "Errors"): nothing
@@ -59,4 +61,22 @@ func HTTPErrorHandler(err error, ctx echo.Context) {
 	if werr != nil {
 		ctx.Echo().Logger.Error(werr)
 	}
+}
+
+func refuse(ctx echo.Context, status int, err error) error {
+	return ctx.JSON(status, refusalBody(err))
+}
+
+func refusalBody(err error) generated.ErrorResponse {
+	var r *apierror.Error
+	if !errors.As(err, &r) {
+		return errorBody(err.Error())
+	}
+	body := errorBody(r.Error())
+	body.Code = &r.Code
+	if len(r.Params) > 0 {
+		params := map[string]any(r.Params)
+		body.Params = &params
+	}
+	return body
 }

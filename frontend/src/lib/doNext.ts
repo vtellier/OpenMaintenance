@@ -1,6 +1,9 @@
+import { i18n } from '@lingui/core'
 import { lateCountText, seeMoreOverdueText, showFewerText } from '@/lib/dueText'
+import { counted } from '@/lib/durationText'
 import type { Task } from '@generated/api/models/Task'
 import { mayBeOverdue } from '@/lib/mayBeOverdue'
+import { formatNumber } from '@/lib/locale'
 import { byUrgency } from '@/lib/urgency'
 
 // Do next (doc/gui/dashboard.md, "Do next"): the overdue tasks that are not
@@ -82,39 +85,47 @@ export function doNextEmptyMessages(counts: DoNextEmptyCounts): {
 } {
   const { mayBeOverdue, lateAside, allAside } = counts
   const first: DoNextFirstMessage = mayBeOverdue
-    ? { kind: 'plain', text: lateAside === 0 ? 'No task is known to be late.' : 'No other task is known to be late.' }
+    ? {
+        kind: 'plain',
+        text: lateAside === 0 ? i18n._('No task is known to be late.') : i18n._('No other task is known to be late.'),
+      }
     : {
         kind: 'green',
-        title: 'Well done!',
+        title: i18n._('Well done!'),
         text: lateAside === 0
-          ? 'Nothing is late: you are up to date with every maintenance program.'
-          : 'Every late task you can do now is done.',
+          ? i18n._('Nothing is late: you are up to date with every maintenance program.')
+          : i18n._('Every late task you can do now is done.'),
       }
   return { first, info: allAside === 0 ? null : setAsideInfo(allAside, lateAside) }
 }
 
 /** The info message: the tasks set aside, the late ones among them, and the link to the Can't do yet page. */
 function setAsideInfo(allAside: number, lateAside: number): DoNextInfoMessage {
-  const link = allAside === 1 ? 'See it' : 'See them'
+  const link = allAside === 1 ? i18n._('See it') : i18n._('See them')
   if (lateAside === 0) {
     return {
       link,
-      text: allAside === 1
-        ? '1 task is set aside until you have what it needs.'
-        : `${allAside} tasks are set aside until you have what they need.`,
+      text: i18n._(
+        '{count, plural, one {{amount} task is set aside until you have what it needs.} other {{amount} tasks are set aside until you have what they need.}}',
+        counted(allAside),
+      ),
     }
   }
   if (lateAside === allAside) {
     return {
       link,
-      text: allAside === 1
-        ? '1 late task is set aside until you have what it needs.'
-        : `${allAside} late tasks are set aside until you have what they need.`,
+      text: i18n._(
+        '{count, plural, one {{amount} late task is set aside until you have what it needs.} other {{amount} late tasks are set aside until you have what they need.}}',
+        counted(allAside),
+      ),
     }
   }
   return {
     link,
-    text: `${allAside} tasks are set aside until you have what they need, ${lateAside} of them late.`,
+    text: i18n._(
+      '{count, plural, one {{amount} task is set aside until you have what it needs, {lateAmount} of them late.} other {{amount} tasks are set aside until you have what they need, {lateAmount} of them late.}}',
+      counted(allAside, { lateAmount: formatNumber(lateAside) }),
+    ),
   }
 }
 

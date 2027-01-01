@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { canSave, formTitle, hoursWarning, prefill, questionAfterSave, showsHours, toRequest } from '@/lib/interventionForm'
 import { counterHint, replacedEquipmentIds, replacementsOf } from '@/lib/meterReplacement'
 import { readingDoubt, stillAsked } from '@/lib/readingDoubt'
@@ -141,5 +143,25 @@ describe('the task export', () => {
     const markdown = (interventions: typeof ctx.interventions) => buildTasksMarkdown({ equipment: engine, tasks, interventions, exportedOn: '2026-12-23' })
     expect(markdown(ctx.interventions)).toContain('| 3,000\u00a0h total |')
     expect(markdown([newOil])).toContain('| 3,000\u00a0h |')
+  })
+})
+
+describe('the counter hint resolves when called, so a language change changes it', () => {
+  const FR = {
+    'Reading of the hour meter in use on that date, replaced on {date} at {hours}.':
+      'Lecture du compteur horaire en usage à cette date, remplacé le {date} à {hours}.',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the hint with its values inside', () => {
+    expect(counterHint(ctx.interventions, 1, '2014-05-26'))
+      .toBe('Lecture du compteur horaire en usage à cette date, remplacé le 27 mai 2014 à 1\u202f434\u00a0h.')
   })
 })

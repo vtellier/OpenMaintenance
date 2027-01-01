@@ -3515,12 +3515,134 @@ components:
           type: string
           description: Why the request was refused
         code:
-          type: string
+          $ref: '#/components/schemas/ErrorCode'
+        params:
+          type: object
+          additionalProperties: true
           description: >
-            A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
-            `already_member`, `reading_lower` (an hour-meter reading below the current one),
-            `reading_not_first` (a reading sent with the other fields of an equipment whose hour-meter is on).
+            The values of the sentence, present when it holds some. `x-params`
+            of `ErrorCode` names them for each code.
+    ErrorCode:
+      type: string
+      description: >
+        A machine-readable reason of a refusal. The app words it in the
+        reader's language, with the values of `params`; `error` says it in
+        English, for other clients. Absent on a refusal that only a faulty
+        client can cause. `reading_lower` is an hour-meter reading below the
+        current one, `reading_not_first` a reading sent with the other fields
+        of an equipment whose hour-meter is on.
+      enum:
+        - wrong_credentials
+        - https_required
+        - too_many_attempts
+        - too_busy
+        - wrong_current_password
+        - password_too_short
+        - password_too_long
+        - password_is_username
+        - password_too_common
+        - username_invalid
+        - username_taken
+        - link_expired
+        - invite_expired
+        - wrong_code
+        - second_factor_on
+        - second_factor_off
+        - no_setup_open
+        - unsupported_language
+        - unknown_region
+        - admin_only
+        - own_account
+        - no_such_account
+        - last_admin
+        - no_such_invite
+        - token_name_invalid
+        - too_many_tokens
+        - password_changed
+        - token_not_found
+        - space_not_found
+        - owners_only
+        - space_name_required
+        - space_name_too_long
+        - space_address_length
+        - space_address_characters
+        - space_address_dash
+        - space_address_taken
+        - no_such_member
+        - last_owner
+        - last_owner_of_space
+        - invite_creates_account
+        - already_member
+        - reading_lower
+        - reading_not_first
+        - name_required
+        - group_name_taken
+        - group_not_found
+        - equipment_not_found
+        - hours_negative
+        - decommissioning_future
+        - decommissioning_before_commissioning
+        - hours_not_tracked
+        - replacement_untracked
+        - replacement_date_taken
+        - replacement_strands_readings
+        - hours_below_new_counter
+        - hours_above_old_counter
+        - task_not_found
+        - task_interval_required
+        - months_interval_too_small
+        - hours_interval_too_small
+        - hours_interval_untracked
+        - hidden_hours_interval
+        - tasks_refused
+        - tasks_count
+        - task_name_taken
+        - task_name_twice
+        - set_aside_note_required
+        - set_aside_note_too_long
+        - set_aside_until_past
+        - set_aside_since_future
+        - equipment_out_of_service
+        - changed_since
+        - intervention_not_found
+        - intervention_date_future
+        - task_equipment_fixed
+        - jobs_count
+        - file_too_large
+        - photo_type_not_allowed
+        - photo_unreadable
+        - photo_too_many_pixels
+        - file_not_found
+        - request_too_large
+        - cross_site
+        - sign_in_required
+        - photo_not_on_equipment
+        - photos_changed
+        - search_too_short
+        - search_too_long
+      x-params:
+        password_too_short: [min]
+        password_too_long: [max]
+        username_invalid: [min, max]
+        token_name_invalid: [min, max]
+        too_many_tokens: [max]
+        space_name_too_long: [max]
+        space_address_length: [min, max]
+        reading_lower: [current]
+        replacement_strands_readings: [count]
+        hours_below_new_counter: [hours, date]
+        hours_above_old_counter: [hours, date]
+        months_interval_too_small: [min]
+        hours_interval_too_small: [min]
+        tasks_count: [min, max]
+        task_name_twice: [place]
+        set_aside_note_too_long: [max]
+        jobs_count: [min, max]
+        file_too_large: [max]
+        request_too_large: [max]
+        search_too_short: [min]
+        search_too_long: [max]
+        photo_too_many_pixels: [max]
     AccountInfo:
       type: object
       required:
@@ -4304,6 +4426,12 @@ components:
         error:
           type: string
           description: The reason the batch is refused.
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        params:
+          type: object
+          additionalProperties: true
+          description: The values of the sentence, present when it holds some.
         refusals:
           type: array
           description: >-
@@ -4321,6 +4449,12 @@ components:
               error:
                 type: string
                 description: The reason this task is refused.
+              code:
+                $ref: '#/components/schemas/ErrorCode'
+              params:
+                type: object
+                additionalProperties: true
+                description: The values of the sentence, present when it holds some.
     SetAside:
       type: object
       description: >-
@@ -5000,6 +5134,12 @@ components:
         error:
           type: string
           description: The reason the batch is refused.
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        params:
+          type: object
+          additionalProperties: true
+          description: The values of the sentence, as in `ErrorResponse`.
         index:
           type: integer
           description: >-

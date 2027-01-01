@@ -1,8 +1,9 @@
+import { i18n } from '@lingui/core'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { tasksByEquipment } from '@/lib/equipmentCard'
 import { lacksReading } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
-import { compareNames } from '@/lib/locale'
+import { compareNames, formatNumber } from '@/lib/locale'
 
 // Home's Equipment section (doc/gui/dashboard.md, "Equipment"; doc/data-model.md,
 // "Equipment status"): the equipments in service with the worst status first,
@@ -19,7 +20,8 @@ export const HOME_EQUIPMENT_CARDS_COMPUTER = 5
  * both hide (doc/gui/equipments.md, "Equipments list").
  */
 export function seeAllText(equipments: EquipmentRow[]): string {
-  return `See all ${equipments.filter(e => !isDecommissioned(e)).length}`
+  const count = equipments.filter(e => !isDecommissioned(e)).length
+  return i18n._('See all {count}', { count: formatNumber(count) })
 }
 
 // The rank of a status, worst first (doc/data-model.md, "Equipment status":

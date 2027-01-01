@@ -93,7 +93,7 @@ describe('the member messages in French', () => {
     expect(memberActionInfoOf('remove').confirmation?.confirmLabel).toBe('Supprimer')
     expect(memberActionInfoOf('remove').confirmation?.text('bob', 'Our boat'))
       .toBe("Supprimer bob de Our boat ? bob perd l'accès aux données aussitôt, sur tous ses appareils. Les données sont conservées.")
-    expect(lastOwnerLeaveMessage()).toBe("Vous êtes le dernier propriétaire. Faites d'abord une autre personne propriétaire, ou supprimez l'espace.")
+    expect(lastOwnerLeaveMessage()).toBe("Vous êtes le dernier propriétaire. Nommez d'abord un autre propriétaire, ou supprimez l'espace.")
   })
 })
 

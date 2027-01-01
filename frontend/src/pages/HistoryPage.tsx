@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
@@ -18,6 +19,7 @@ import {
   historyHref,
   historyItemSubtitle,
   historyList,
+  historyLoadError,
   historyYearSections,
   parseFilterValue,
   sameFilters,
@@ -94,7 +96,7 @@ export function HistoryPage({ slug }: { slug: string }) {
       setInterventions(invs.map(toInterventionRow))
     } catch {
       if (signal?.aborted || call !== reloads.current) return null
-      setLoadError('Failed to load history')
+      setLoadError(historyLoadError())
     }
     setLoaded(true)
     return fresh
@@ -175,17 +177,17 @@ export function HistoryPage({ slug }: { slug: string }) {
           <p>{empty.text}</p>
           {empty.action === 'clear-filters' && (
             <button className="button button--secondary page__empty-action" onClick={() => applyFilters({ filter: null, from: '', to: '' })}>
-              Clear the filters
+              <Trans>Clear the filters</Trans>
             </button>
           )}
           {empty.action === 'log-work' && (
             <a className="button button--secondary page__empty-action" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
-              Log work
+              <Trans id="Log work">Log work</Trans>
             </a>
           )}
           {empty.action === 'add-equipment' && (
             <a className="button button--secondary page__empty-action" href={spacePath(slug, '/equipments')}>
-              Add your first equipment
+              <Trans id="Add your first equipment">Add your first equipment</Trans>
             </a>
           )}
         </div>
@@ -216,7 +218,7 @@ export function HistoryPage({ slug }: { slug: string }) {
             ))}
           </div>
           {list.length > HISTORY_PAGE_SIZE && !showAll && (
-            <button className="button button--secondary history-more" onClick={() => setShowAll(true)}>Show more</button>
+            <button className="button button--secondary history-more" onClick={() => setShowAll(true)}><Trans>Show more</Trans></button>
           )}
         </>
       )
@@ -226,23 +228,23 @@ export function HistoryPage({ slug }: { slug: string }) {
   return (
     <section className="page">
       <div className="page__header">
-        <h1><Trans>History</Trans></h1>
-        <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
+        <h1><Trans id="History">History</Trans></h1>
+        <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId: null })}><Trans>+ Log work</Trans></a>
       </div>
 
       <div className="history-body">
         <div className="history-filters">
           <div className="form-field">
-            <select aria-label="Equipment" value={filterValue(filters.filter)} onChange={e => applyFilters({ ...filters, filter: parseFilterValue(e.target.value) })}>
-              <option value="">All equipment</option>
+            <select aria-label={i18n._('Equipment')} value={filterValue(filters.filter)} onChange={e => applyFilters({ ...filters, filter: parseFilterValue(e.target.value) })}>
+              <option value=""><Trans>All equipment</Trans></option>
               {groups.length > 0 && (
-                <optgroup label="Groups">
+                <optgroup label={i18n._('Groups')}>
                   {[...groups].sort(byName).map(g => (
                     <option key={g.id} value={filterValue({ groupId: g.id! })}>{groupOptionLabel(g)}</option>
                   ))}
                 </optgroup>
               )}
-              <optgroup label="Equipment">
+              <optgroup label={i18n._('Equipment')}>
                 {[...equipments].sort(byName).map(eq => (
                   // A decommissioned equipment is still listed, marked.
                   <option key={eq.id} value={filterValue({ equipmentId: eq.id! })}>{equipmentLabel(eq)}</option>
@@ -260,16 +262,16 @@ export function HistoryPage({ slug }: { slug: string }) {
           </button>
           <div className={datesOpen ? 'history-dates history-dates--open' : 'history-dates'}>
             <div className="form-field">
-              <label className="form-field__label" htmlFor="history-from">From</label>
+              <label className="form-field__label" htmlFor="history-from"><Trans>From</Trans></label>
               <input id="history-from" type="date" value={filters.from} onChange={e => applyFilters({ ...filters, from: e.target.value }, true)} />
             </div>
             <div className="form-field">
-              <label className="form-field__label" htmlFor="history-to">To</label>
+              <label className="form-field__label" htmlFor="history-to"><Trans>To</Trans></label>
               <input id="history-to" type="date" value={filters.to} onChange={e => applyFilters({ ...filters, to: e.target.value }, true)} />
             </div>
           </div>
         </div>
-        {!loaded && <p className="page__empty">Loading...</p>}
+        {!loaded && <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>}
         {loadError && <div className="flash flash--error">{loadError}</div>}
         {listContent}
       </div>

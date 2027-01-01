@@ -4,6 +4,7 @@ import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import type { UpdateSpaceRequest } from '@generated/api/models/UpdateSpaceRequest'
 import { i18n } from '@lingui/core'
 import { failureOf } from '@/lib/accountFailure'
+import { addressTakenText } from '@/lib/refusals'
 import { isSpaceSettingsPage, parseSpaceAddress } from '@/lib/spaceAddress'
 
 // The space page's name and address, and which screen a space's own address
@@ -84,8 +85,11 @@ export async function saveSpace(slug: string, form: SpaceForm, api: SpaceUpdater
     const failure = await failureOf(err, { fallback: i18n._('Could not save the space. Try again.') })
     if (failure.status === 403) return { lost: 'not-owner' }
     if (failure.status === 404) return { lost: 'not-found' }
-    if (failure.status === 409) return { field: 'address', error: i18n._('This address is taken.') }
-    if (failure.status === 400) return { field: /^name\b/i.test(failure.message) ? 'name' : 'address', error: failure.message }
+    if (failure.status === 409) return { field: 'address', error: addressTakenText() }
+    if (failure.status === 400) {
+      const aboutName = failure.code?.startsWith('space_name_') ?? /^name\b/i.test(failure.message)
+      return { field: aboutName ? 'name' : 'address', error: failure.message }
+    }
     return { field: null, error: failure.message }
   }
 }

@@ -164,7 +164,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
     case 'equipment':
       switch (page.view) {
         case 'detail': {
-          const label = name ?? `Equipment #${page.id}`
+          const label = name ?? i18n._('Equipment #{id}', { id: page.id })
           return { description: `${label} details`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<EquipmentDetailPage slug={slug} equipmentId={page.id} tab={page.tab} />) }
         }
         case 'edit':
@@ -200,7 +200,7 @@ function spacesUnreadablePage(pathname: string): Page {
     view: (
       <App currentPath={pathname} slug={null} spaces={null}>
         <section className="page">
-          <div className="flash flash--error" role="alert">Could not load your spaces. Try again.</div>
+          <div className="flash flash--error" role="alert">{i18n._('Could not load your spaces. Try again.')}</div>
         </section>
       </App>
     ),

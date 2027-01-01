@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { SearchResults } from '@generated/api'
+import { i18n } from '@lingui/core'
 import { LoadFailed } from '@/components/LoadFailed'
 import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
 import { SearchRowView } from '@/components/SearchRowView'
@@ -100,8 +101,8 @@ export function TopBarSearch({ slug }: { slug: string }) {
         ref={boxRef}
         type="search"
         className="navbar__search-field"
-        aria-label="Search"
-        placeholder="Search tasks, comments, documents"
+        aria-label={i18n._('Search')}
+        placeholder={i18n._('Search tasks, comments, documents')}
         maxLength={searchMaxQuery}
         data-tour={TOUR_TARGET.searchBox}
         value={query}

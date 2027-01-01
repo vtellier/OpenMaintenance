@@ -9,7 +9,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -234,16 +236,16 @@ func (c *undoCapture) token(tx *sql.Tx, jobs []models.Intervention) (undoToken, 
 // errUndoMoved is the refusal of an undo when anything moved since the batch:
 // a job edited or deleted, or a reading, a set-aside or an expiry date no
 // longer what the batch left (doc/data-model.md, "Logging several jobs").
-var errUndoMoved = errors.New("Something changed since")
+var errUndoMoved = apierror.New(generated.ErrorCodeChangedSince, "Something changed since", nil)
 
 // undoOutside names an equipment or task id of the token outside the space of
 // the path: the undo answers 404 with the row's not-found message and touches
 // nothing. An intervention id outside the space is not named here: it answers
 // 409 like one deleted since, so the answer does not tell whether a foreign id
 // exists (doc/spaces.md, "Rows by id").
-type undoOutside struct{ message string }
+type undoOutside struct{ refusal error }
 
-func (e *undoOutside) Error() string { return e.message }
+func (e *undoOutside) Error() string { return e.refusal.Error() }
 
 // UndoInterventionBatch takes back a batch log (doc/data-model.md, "Logging
 // several jobs"; doc/gui/interventions.md, "Undo"). The body is the undo token
@@ -307,13 +309,12 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 	})
 	if err != nil {
 		var outside *undoOutside
-		var r refusal
 		switch {
 		case errors.Is(err, errUndoMoved):
-			return ctx.JSON(http.StatusConflict, map[string]string{"error": errUndoMoved.Error()})
+			return refuse(ctx, http.StatusConflict, errUndoMoved)
 		case errors.As(err, &outside):
-			return notFound(ctx, outside.message)
-		case errors.As(err, &r):
+			return notFound(ctx, outside.refusal)
+		case isRefusal(err):
 			return answerInvalidTask(ctx, err)
 		}
 		return err
@@ -377,7 +378,7 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		}
 		// validateUndoToken has refused a missing before, so it is here.
 		if want.Before.Hours != nil && !eq.TracksHours {
-			return refusal(hourmeter.ErrNotTracked.Error())
+			return hourmeter.ErrNotTracked
 		}
 		if !sameReading(readingOf(eq), want.After) {
 			return errUndoMoved
@@ -470,7 +471,7 @@ func validateUndoToken(token *undoToken, now time.Time) error {
 				return refusal("hours_updated_at is required with a reading")
 			}
 			if err := hourmeter.CheckReading(*before.Hours); err != nil {
-				return refusal(err.Error())
+				return err
 			}
 		}
 		if before.HoursUpdatedAt != nil && before.HoursUpdatedAt.After(time.Now()) {
@@ -487,17 +488,17 @@ func validateUndoToken(token *undoToken, now time.Time) error {
 				return refusal("reason must be professional, part, moment or other")
 			}
 			if sa.Reason == models.AsideReasonOther && strings.TrimSpace(sa.Note) == "" {
-				return refusal("Say what the task needs")
+				return errAsideNoteRequired
 			}
-			if utf8.RuneCountInString(sa.Note) > 100 {
-				return refusal("note is longer than 100 characters")
+			if utf8.RuneCountInString(sa.Note) > maxAsideNoteLength {
+				return errAsideNoteTooLong
 			}
 			if !isCalendarDate(sa.Since) {
 				return refusal("since must be a YYYY-MM-DD date")
 			}
 			sinceDate, _ := time.Parse("2006-01-02", sa.Since)
 			if sinceDate.After(today) {
-				return refusal("since cannot be after today")
+				return errAsideSinceFuture
 			}
 			if sa.Until != nil && !isCalendarDate(*sa.Until) {
 				return refusal("until must be a YYYY-MM-DD date")

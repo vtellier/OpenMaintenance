@@ -13,7 +13,7 @@ How access to an instance works. The decision is [ADR 0006](./adr/0006-accounts-
 
 Once sign-in is on:
 
-- Every `/api` route answers `401` (`{"error": "sign in required"}`) without a valid session, except the routes marked public under [API](#api).
+- Every `/api` route answers `401` (`{"error": "sign in required", "code": "sign_in_required"}`) without a valid session, except the routes marked public under [API](#api).
 - The web UI's files (HTML, scripts, styles, icons) stay public: they hold no data. The UI sends anyone who is not signed in to the sign-in page.
 - Once signed in, an account sees and changes the data of the spaces it is a member of ([spaces.md](./spaces.md)). In v2.0.0, every account saw all the data.
 
@@ -321,7 +321,7 @@ An admin acts on their own account only through Change password, the [second fac
 
 ### Instance routes
 
-`GET /api/backups`, `GET /api/update-status` and `POST /api/update-status/check` answer `403` (`{"error": "admin only"}`) to an account that is not an admin. On an open instance they answer as before.
+`GET /api/backups`, `GET /api/update-status` and `POST /api/update-status/check` answer `403` (`{"error": "admin only", "code": "admin_only"}`) to an account that is not an admin. On an open instance they answer as before.
 
 ## API
 
@@ -338,7 +338,7 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `POST /api/account/second-factor/disable` | no | `{current_password, code}`, the code from the app or a recovery code: `204`. Errors: `400` with `"code": "wrong_current_password"` or `"wrong_code"`; `404` when it is off; `429`; `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/recovery-codes` | no | `{current_password}`: `200 {"recovery_codes": [10 codes]}`, which replace the old ones. Errors: `400` with `"code": "wrong_current_password"`; `404` when the second factor is off; `429`; `403` for plain HTTP from a public address. |
 | `GET`, `POST /api/account/tokens`, `DELETE /api/account/tokens/{id}` | no | The account's access tokens ([mcp.md](./mcp.md#api)). |
-| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions and all its [access tokens](./mcp.md#how-a-token-ends). Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
+| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions and all its [access tokens](./mcp.md#how-a-token-ends). Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): the UI tells it apart by its `code`, `wrong_current_password`, not by the text. Every refusal here carries a `code` ([what the server refuses](./localisation.md#what-the-server-refuses)); `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `PUT /api/account/locale` | no | Set or clear the account's language and region with `{language, region}`. Language must be one of "en", "fr", "es" or null; region must be a known ISO 3166-1 alpha-2 code or null. Both validated atomically: an unsupported language or unknown region refuses with `400` and nothing is stored. `204` on success. Access tokens cannot reach this route; on an open instance it answers `401`. |
 | `POST /api/set-password/lookup` | yes | `{token}`: `200 {"username": "alice"}`; `404` when the link is expired, used or cancelled; `429` while the client IP waits after invalid tokens (`Retry-After`). |
 | `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. For an account with a second factor, it does not sign in: `200 {"second_factor": true}`, no cookie. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |

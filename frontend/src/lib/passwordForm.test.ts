@@ -162,7 +162,7 @@ describe('changePassword', () => {
   it('clears the current password on the code wrong_current_password, whatever the text', async () => {
     const { api } = fakeApi(answer(400, { error: 'Le mot de passe actuel est faux.', code: 'wrong_current_password' }))
     expect(await changePassword(form, api)).toEqual({
-      kind: 'failed', message: 'Le mot de passe actuel est faux.', clearCurrent: true,
+      kind: 'failed', message: 'The current password is wrong.', clearCurrent: true,
     })
   })
 

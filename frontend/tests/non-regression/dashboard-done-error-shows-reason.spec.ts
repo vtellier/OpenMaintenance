@@ -43,7 +43,7 @@ test("a refused save from Dashboard Done keeps the form open and shows the backe
   await page.getByLabel('Date', { exact: true }).fill('2099-12-31')
   await page.getByRole('button', { name: 'Save 1 job' }).click()
 
-  await expect(job).toContainText('intervention date cannot be in the future')
+  await expect(job).toContainText('The date cannot be in the future.')
   // The screen stays open, everything as typed.
   await expect(job).toBeVisible()
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2099-12-31')

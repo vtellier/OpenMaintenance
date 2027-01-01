@@ -220,14 +220,14 @@ function ConnectDialog({ username, spaces, onCreated, onClose }: ConnectDialogPr
 }
 
 /** A value to paste in the agent's settings, with its Copy button. `status` says what the last Copy of this one did. */
-function CopyField({ label, value, status, onCopy }: { label: string, value: string, status: string, onCopy: () => void }) {
+function CopyField({ label, copyLabel, value, status, onCopy }: { label: string, copyLabel: string, value: string, status: string, onCopy: () => void }) {
   const id = useId()
   return (
     <div className="form-field">
       <label className="form-field__label" htmlFor={id}>{label}</label>
       <div className="link-field">
         <input id={id} value={value} readOnly onFocus={e => e.currentTarget.select()} />
-        <button type="button" className="button button--secondary" aria-label={i18n._('Copy {label}', { label: label.toLowerCase() })} onClick={onCopy}><Trans>Copy</Trans></button>
+        <button type="button" className="button button--secondary" aria-label={copyLabel} onClick={onCopy}><Trans>Copy</Trans></button>
       </div>
       <p className="link-field__status" role="status">{status}</p>
     </div>
@@ -255,15 +255,15 @@ function CreatedToken({ token }: { token: string }) {
     }
   }
 
-  const field = (label: string, value: string) => (
-    <CopyField label={label} value={value} status={copy.label === label ? copy.status : ''} onCopy={() => onCopy(label, value)} />
+  const field = (label: string, copyLabel: string, value: string) => (
+    <CopyField label={label} copyLabel={copyLabel} value={value} status={copy.label === label ? copy.status : ''} onCopy={() => onCopy(label, value)} />
   )
 
   return (
     <section className="agents__created" ref={sectionRef} tabIndex={-1} aria-label={i18n._('Your new token')} aria-describedby={onceId}>
       <p id={onceId} className="agents__once"><Trans>The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it.</Trans></p>
-      {field(i18n._('Server address'), serverAddressOf(window.location.origin))}
-      {field(i18n._('Token'), token)}
+      {field(i18n._('Server address'), i18n._('Copy server address'), serverAddressOf(window.location.origin))}
+      {field(i18n._('Token'), i18n._('Copy token'), token)}
       <AgentSteps />
     </section>
   )

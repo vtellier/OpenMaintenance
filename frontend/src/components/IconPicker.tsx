@@ -1,11 +1,9 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import type { DetailedHTMLProps } from 'react'
 import 'emoji-picker-element'
-import type { EmojiClickEvent } from 'emoji-picker-element/shared'
-// Bundle the emoji data locally so the picker works fully offline (this app is
-// self-hosted and may run with no internet, e.g. on a boat). `?url` makes Vite
-// emit the JSON as a same-origin asset instead of relying on the default CDN.
-import emojiDataUrl from 'emoji-picker-element-data/en/emojibase/data.json?url'
+import type { EmojiClickEvent, I18n } from 'emoji-picker-element/shared'
+import { emojiPickerOf } from '@/lib/emojiPicker'
 import { DEFAULT_ICON, shownIcon } from '@/lib/equipmentForm'
 
 // `<emoji-picker>` is a custom element, defined by the import above. React 19
@@ -17,6 +15,8 @@ declare module 'react' {
     interface IntrinsicElements {
       'emoji-picker': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
         'data-source'?: string
+        locale?: string
+        i18n?: I18n
         'onemoji-click'?: (e: EmojiClickEvent) => void
       }
     }
@@ -58,12 +58,13 @@ export function IconPicker({ current, onSelect, variant = 'button', defaultIcon 
   }
 
   const onToggle = () => setOpen(o => !o)
+  const picker = emojiPickerOf(i18n.locale)
   let trigger
   if (variant === 'menuitem') {
-    trigger = <button type="button" className="menu__item" onClick={onToggle}>Change icon</button>
+    trigger = <button type="button" className="menu__item" onClick={onToggle}>{i18n._('Change icon')}</button>
   } else if (variant === 'avatar') {
     trigger = (
-      <button type="button" className="equipment-avatar equipment-avatar--lg icon-picker__avatar" title="Change icon" onClick={onToggle}>
+      <button type="button" className="equipment-avatar equipment-avatar--lg icon-picker__avatar" title={i18n._('Change icon')} onClick={onToggle}>
         <span className="equipment-avatar__emoji">{shownIcon(current, defaultIcon)}</span>
       </button>
     )
@@ -71,7 +72,7 @@ export function IconPicker({ current, onSelect, variant = 'button', defaultIcon 
     trigger = (
       <button type="button" className="icon-picker__button" onClick={onToggle}>
         <span className="icon-picker__current">{shownIcon(current, defaultIcon)}</span>
-        <span className="icon-picker__label">Choose icon</span>
+        <span className="icon-picker__label">{i18n._('Choose icon')}</span>
         <span className="icon-picker__caret">▾</span>
       </button>
     )
@@ -84,8 +85,8 @@ export function IconPicker({ current, onSelect, variant = 'button', defaultIcon 
         <>
           <div className="icon-picker__backdrop" onClick={() => setOpen(false)}></div>
           <div className="icon-picker__popover">
-            <emoji-picker data-source={emojiDataUrl} onemoji-click={onEmojiClick}></emoji-picker>
-            <button type="button" className="button button--secondary icon-picker__reset" onClick={onReset}>Reset to {defaultIcon}</button>
+            <emoji-picker locale={picker.locale} i18n={picker.strings} data-source={picker.dataSource} onemoji-click={onEmojiClick}></emoji-picker>
+            <button type="button" className="button button--secondary icon-picker__reset" onClick={onReset}>{i18n._('Reset to {icon}', { icon: defaultIcon })}</button>
           </div>
         </>
       )}

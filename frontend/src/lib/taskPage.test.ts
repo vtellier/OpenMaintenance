@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, outOfServiceText, readsTotalHours, taskBackLabel,
-  taskDeletedHash, taskPageTiming, wasTaskDeleted,
+  deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, doneRowTitle, nextDateLabel, outOfServiceText, readsTotalHours,
+  taskBackLabel, taskDeletedHash, taskLoadError, taskPageTiming, wasTaskDeleted,
 } from '@/lib/taskPage'
 
 // The rules of the task page (doc/gui/tasks.md, "Task page"). Pages only
@@ -156,5 +158,90 @@ describe('doneRowSubtitle', () => {
     expect(doneRowSubtitle({})).toBe('No comment')
     expect(doneRowSubtitle({ comments: null, location: null })).toBe('No comment')
     expect(doneRowSubtitle({ comments: '', location: '' })).toBe('No comment')
+  })
+})
+
+describe('taskLoadError', () => {
+  it('says the load failed and to try again', () => {
+    expect(taskLoadError()).toBe('Could not load the task. Try again.')
+  })
+})
+
+describe('doneRowTitle', () => {
+  const NOW = new Date(2026, 11, 24, 12)
+
+  it('is the date alone when the job has no hour reading', () => {
+    expect(doneRowTitle({ date: '2026-12-09', hoursAt: null }, NOW)).toBe('Dec 9')
+    expect(doneRowTitle({ date: '2026-12-09' }, NOW)).toBe('Dec 9')
+  })
+
+  it('is the date and the reading as one text when the job has one', () => {
+    expect(doneRowTitle({ date: '2026-12-09', hoursAt: 480 }, NOW)).toBe('Dec 9 at 480\u00a0h')
+    expect(doneRowTitle({ date: '2026-12-09', hoursAt: 3000 }, NOW)).toBe('Dec 9 at 3,000\u00a0h')
+  })
+})
+
+describe('nextDateLabel', () => {
+  it('reads Expires on for an expiry task and Next by date otherwise', () => {
+    expect(nextDateLabel('expiry')).toBe('Expires on')
+    expect(nextDateLabel('interval')).toBe('Next by date')
+    expect(nextDateLabel(undefined)).toBe('Next by date')
+  })
+})
+
+describe('the task page texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'Could not load the task. Try again.': 'Impossible de charger la tâche. Réessayez.',
+    'Home': 'Accueil',
+    "Can't do yet": 'Pas encore faisable',
+    'Task': 'Tâche',
+    'No comment': 'Sans commentaire',
+    '{name} is out of service: this task is no longer due.': '{name} est hors service : cette tâche n’est plus due.',
+    '{date} at {hours}': '{date} à {hours}',
+    'Expires on': 'Expire le',
+    'Next by date': 'Prochaine par date',
+    '{count, plural, =0 {Never logged} one {Done once} other {Done {amount} times}}':
+      '{count, plural, =0 {Jamais fait} one {Fait une fois} other {Fait {amount} fois}}',
+    "{count, plural, =0 {Delete this task? All its photos go with it. This can't be undone.} one {Delete this task? Its {amount} logged job and all photos go with it. This can't be undone.} other {Delete this task? Its {amount} logged jobs and all photos go with it. This can't be undone.}}":
+      '{count, plural, =0 {Supprimer cette tâche ? Toutes ses photos partent avec elle. C’est irréversible.} one {Supprimer cette tâche ? Son job enregistré et toutes les photos partent avec elle. C’est irréversible.} other {Supprimer cette tâche ? Ses {amount} jobs enregistrés et toutes les photos partent avec elle. C’est irréversible.}}',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the load error in the language in use', () => {
+    expect(taskLoadError()).toBe('Impossible de charger la tâche. Réessayez.')
+  })
+
+  it('resolves the names Back gives in the language in use', () => {
+    expect(taskBackLabel('/s/my-space/', EQUIPMENT, 'Main engine')).toBe('Accueil')
+    expect(taskBackLabel('/s/my-space/set-aside', EQUIPMENT, 'Main engine')).toBe('Pas encore faisable')
+    expect(taskBackLabel('/s/my-space/tasks/99', EQUIPMENT, 'Main engine')).toBe('Tâche')
+  })
+
+  it('resolves the done heading with its plural forms', () => {
+    expect(doneHeading(0)).toBe('Jamais fait')
+    expect(doneHeading(1)).toBe('Fait une fois')
+    expect(doneHeading(3)).toBe('Fait 3 fois')
+  })
+
+  it('resolves the delete question as one message with its plural forms', () => {
+    expect(deleteTaskQuestion(0)).toBe('Supprimer cette tâche ? Toutes ses photos partent avec elle. C’est irréversible.')
+    expect(deleteTaskQuestion(1)).toBe('Supprimer cette tâche ? Son job enregistré et toutes les photos partent avec elle. C’est irréversible.')
+    expect(deleteTaskQuestion(2)).toBe('Supprimer cette tâche ? Ses 2 jobs enregistrés et toutes les photos partent avec elle. C’est irréversible.')
+  })
+
+  it('resolves the other texts in the language in use', () => {
+    expect(doneRowSubtitle({})).toBe('Sans commentaire')
+    expect(outOfServiceText('Main engine')).toBe('Main engine est hors service : cette tâche n’est plus due.')
+    expect(doneRowTitle({ date: '2026-12-09', hoursAt: 480 }, new Date(2026, 11, 24, 12))).toBe('9 déc. à 480\u00a0h')
+    expect(doneRowTitle({ date: '2026-12-09', hoursAt: null }, new Date(2026, 11, 24, 12))).toBe('9 déc.')
+    expect(nextDateLabel('expiry')).toBe('Expire le')
+    expect(nextDateLabel('interval')).toBe('Prochaine par date')
   })
 })

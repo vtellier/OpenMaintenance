@@ -1,6 +1,11 @@
 package attachments
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
+)
 
 // Issue #363 (doc/file-storage.md, "Validation & limits"; ADR 0016): the
 // pixel limits of a HEIC or AVIF upload, set by the memory a conversion may
@@ -24,8 +29,9 @@ const (
 
 // photoPixelsReason is the refusal of a photo over the pixel limit. The
 // number comes from the limit itself, so the message cannot drift from it.
-func photoPixelsReason(limit int) string {
-	return fmt.Sprintf("the photo has more than %d megapixels", limit/1_000_000)
+func photoPixelsReason(limit int) *apierror.Error {
+	return apierror.New(generated.ErrorCodePhotoTooManyPixels,
+		fmt.Sprintf("the photo has more than %d megapixels", limit/1_000_000), apierror.Params{"max": limit / 1_000_000})
 }
 
 // pictureKind is what the coded pictures of a file are made of, which sets

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { formatFileSize, formatHours, interventionReadingsText, responseOf, serverUnreachableMessage } from '@/lib/format'
 
@@ -82,6 +84,20 @@ describe('interventionReadingsText: the reading of a row', () => {
   })
 })
 
+describe('the readings with the total are one message', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: { '{readings} (total {hours})': '{readings} (au total {hours})' } })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves in the language in use', () => {
+    expect(interventionReadingsText({ hoursAt: 2, hoursTotal: 1436 }, true)).toBe(`${formatHours(2)} (au total ${formatHours(1436)})`)
+  })
+})
+
 describe('responseOf', () => {
   it('is the answer an error of the generated client carries', () => {
     const response = new Response('{}', { status: 500 })
@@ -97,6 +113,6 @@ describe('responseOf', () => {
 
 describe('serverUnreachableMessage', () => {
   it('says the OpenMaintenance server could not be reached', () => {
-    expect(serverUnreachableMessage).toBe('⚠ Could not reach the OpenMaintenance server.')
+    expect(serverUnreachableMessage()).toBe('⚠ Could not reach the OpenMaintenance server.')
   })
 })

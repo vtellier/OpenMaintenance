@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core'
 import type { UpdateStatus, UpdateStatusErrorEnum } from '@generated/api/models/UpdateStatus'
-import { responseOf } from '@/lib/format'
+import { responseOf, serverUnreachableMessage as unreachableText, signedOutMessage } from '@/lib/format'
 
 // Settings → About: the update status line and the "Check for updates"
 // button (doc/gui/settings.md, "About"). The status line shows the backend's
@@ -56,7 +56,7 @@ export function checkMessageOf(status: Pick<UpdateStatus, 'error' | 'cached'>): 
 
 /** The message when the OpenMaintenance server itself did not answer. */
 export function serverUnreachableMessage(): CheckMessage {
-  return { text: i18n._('⚠ Could not reach the OpenMaintenance server.'), failed: true }
+  return { text: unreachableText(), failed: true }
 }
 
 /** The part of the generated SystemApi that a manual check goes through. */
@@ -82,8 +82,8 @@ export async function checkForUpdates(api: UpdateChecker): Promise<CheckResult> 
     return { status, message: checkMessageOf(status) }
   } catch (err: unknown) {
     const text = responseOf(err)?.status === 401
-      ? i18n._('You are signed out. Sign in in another tab, then save again.')
-      : i18n._('⚠ Could not reach the OpenMaintenance server.')
+      ? signedOutMessage()
+      : unreachableText()
     return { status: null, message: { text, failed: true } }
   }
 }

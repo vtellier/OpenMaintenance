@@ -113,7 +113,7 @@ fewer hours are left than shown.
 - One field per hour meter, "Main engine, read 12 days ago", prefilled with the current reading, never the total hours. It cannot be lower. An equipment with no reading yet has an empty field, "Tender outboard, no reading yet", which may stay empty.
 - **Save** confirms every field that holds a number, changed or not (`PUT /equipments/{id}/hours`): the reminder goes away for a week. An emptied field is not saved, and its equipment stays due.
 - A reading left as prefilled that changed elsewhere is not saved: nothing is, and the field takes the new one ([the rule](./interventions.md#a-reading-that-changed-elsewhere)).
-- Each reading is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.
+- Each reading is saved on its own. A refused one keeps the form open and says beside it why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)), and the others are saved.
 - The message says "Hour meter updated." or "Hour meters updated.", then "2 more overdue." when the new readings made tasks overdue: they are now in Do next, higher on the page.
 
 ### Coming up

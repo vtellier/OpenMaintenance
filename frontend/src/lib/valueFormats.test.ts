@@ -116,7 +116,7 @@ describe('names sorted by the rules of the language in use', () => {
     ['tasks of equal urgency', () => [...named].sort(byUrgency).map(t => t.name)],
     ['the tasks of an equipment out of service', () => taskRowsInOrder(named, true).map(t => t.name)],
     ['the report by name', () => namesOf(sortedOrder('name', named, []))],
-    ['the report of an equipment out of service', () => namesOf(defaultReportPrefs({ decommissionedAt: '2026-01-01' }, named, 'en').order)],
+    ['the report of an equipment out of service', () => namesOf(defaultReportPrefs({ decommissionedAt: '2026-01-01' }, named).order)],
     ["Home's equipment cards", () => homeEquipmentCards(named, [], 3).map(e => e.name!)],
     ['the hour meters', () => hourMeterRows(named.map(e => ({ ...e, tracksHours: true })), []).map(r => r.name)],
     ['Coming up on one date', () => comingUpTimeline(

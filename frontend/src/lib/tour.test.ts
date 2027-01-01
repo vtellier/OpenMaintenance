@@ -26,7 +26,7 @@ const refusing: PrefsStorage = {
 
 describe('the steps of the tour', () => {
   it('are six, in the order of the spec, with its titles and texts', () => {
-    expect(TOUR_STEPS.map(s => [s.title, s.text])).toEqual([
+    expect(TOUR_STEPS.map(s => [s.title(), s.text()])).toEqual([
       ['Start here', 'The app follows the maintenance program of each equipment and puts the most urgent work first. Open a card to see what to do.'],
       ["Can't do it now?", 'Set it aside and say what it needs first: a professional, a part, the right moment or something else.'],
       ['See what is coming', 'What the maintenance programs ask for in the next 3 months to a year. Tap a line to open the task.'],

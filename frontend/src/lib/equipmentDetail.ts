@@ -1,11 +1,13 @@
+import { i18n } from '@lingui/core'
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Task } from '@generated/api/models/Task'
 import { compareNames, formatCalendarDate } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { counted } from '@/lib/durationText'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf, formatHours } from '@/lib/format'
-import { hasNoReading, NO_READING_TEXT } from '@/lib/incomplete'
+import { hasNoReading, noReadingText } from '@/lib/incomplete'
 import { newestFirst } from '@/lib/interventions'
 import { photoThumbnailUrl } from '@/lib/photos'
 import type { PhotoCopySize } from '@/lib/photos'
@@ -51,9 +53,9 @@ type HourMeterEquipment = Pick<Equipment, 'tracksHours' | 'hours' | 'hoursTotal'
  * "1,491 h, 2,925 h in total".
  */
 export function hourMeterReadingText(eq: HourMeterEquipment, hasReplacement: boolean): string {
-  if (hasNoReading(eq)) return NO_READING_TEXT
+  if (hasNoReading(eq)) return noReadingText()
   const reading = formatHours(eq.hours)
-  return hasReplacement ? reading + ', ' + formatHours(eq.hoursTotal) + ' in total' : reading
+  return hasReplacement ? i18n._('{reading}, {total} in total', { reading, total: formatHours(eq.hoursTotal) }) : reading
 }
 
 /** When the reading was taken: "read 12 days ago". */
@@ -79,7 +81,7 @@ export function hourMeterReadClassName(eq: DecommissionableEquipment & { hoursUp
  */
 export function taskRowSubtitle(task: Pick<Task, 'kind' | 'hoursInterval' | 'monthsInterval'> & { setAside?: unknown }): string {
   const interval = triggerText(task)
-  return task.setAside != null ? interval + ' · set aside' : interval
+  return task.setAside != null ? i18n._('{interval} · set aside', { interval }) : interval
 }
 
 type RankedTask = Parameters<typeof byUrgency>[0]
@@ -164,7 +166,7 @@ export function showsAllPhotosButton(count: number): boolean {
 
 /** The button that shows the rest in place: "All 42 photos". */
 export function allPhotosText(count: number): string {
-  return `All ${count} photos`
+  return i18n._('{count, plural, one {All {amount} photo} other {All {amount} photos}}', counted(count))
 }
 
 // ── About (part 9) ──
@@ -199,17 +201,17 @@ export function aboutRows(
 ): AboutRow[] {
   const rows: AboutRow[] = []
   if (eq.commissionedAt != null && eq.commissionedAt !== '') {
-    rows.push({ label: 'In service since', value: formatCalendarDate(eq.commissionedAt) })
+    rows.push({ label: i18n._('In service since'), value: formatCalendarDate(eq.commissionedAt) })
   } else if (lacksStartingPoint) {
-    rows.push({ label: 'In service since', value: 'Not given', action: { label: 'Give the date', href: giveDateHref } })
+    rows.push({ label: i18n._('In service since'), value: i18n._('Not given'), action: { label: i18n._('Give the date'), href: giveDateHref } })
   }
   if (isDecommissioned(eq)) {
-    rows.push({ label: 'Out of service since', value: formatCalendarDate(eq.decommissionedAt) })
+    rows.push({ label: i18n._('Out of service since'), value: formatCalendarDate(eq.decommissionedAt) })
   }
   if (eq.groupId != null && groupName != null) {
-    rows.push({ label: 'Group', value: groupName })
+    rows.push({ label: i18n._('Group'), value: groupName })
   }
-  rows.push({ label: 'Added', value: formatTimestampDate(eq.createdAt) })
+  rows.push({ label: i18n._('Added'), value: formatTimestampDate(eq.createdAt) })
   return rows
 }
 
@@ -224,13 +226,15 @@ export interface EquipmentPageMenuEntry {
   label: string
 }
 
-const MENU_LABELS: Record<EquipmentPageMenuAction, string> = {
-  edit: 'Edit',
-  report: 'Report',
-  export: 'Export tasks',
-  correct: 'Correct the reading',
-  replacement: 'Hour meter replaced',
-  delete: 'Delete equipment',
+function menuLabel(action: EquipmentPageMenuAction): string {
+  switch (action) {
+    case 'edit': return i18n._('Edit')
+    case 'report': return i18n._('Report')
+    case 'export': return i18n._('Export tasks')
+    case 'correct': return i18n._('Correct the reading')
+    case 'replacement': return i18n._('Hour meter replaced')
+    case 'delete': return i18n._('Delete equipment')
+  }
 }
 
 /**
@@ -249,7 +253,7 @@ export function equipmentPageMenu(eq: Pick<Equipment, 'tracksHours' | 'hours'>, 
     actions.push('replacement')
   }
   actions.push('delete')
-  return actions.map(action => ({ action, label: MENU_LABELS[action] }))
+  return actions.map(action => ({ action, label: menuLabel(action) }))
 }
 
 /**
@@ -258,5 +262,5 @@ export function equipmentPageMenu(eq: Pick<Equipment, 'tracksHours' | 'hours'>, 
  * for both), or the load failed.
  */
 export function equipmentLoadError(err: unknown): string {
-  return responseOf(err)?.status === 404 ? 'Equipment not found.' : 'Failed to load equipment'
+  return responseOf(err)?.status === 404 ? i18n._('Equipment not found.') : i18n._('Failed to load equipment')
 }

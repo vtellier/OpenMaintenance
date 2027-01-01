@@ -5,16 +5,24 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
 // PeriodError is the refusal of a save that leaves a reading outside its
 // counter period, or two replacements on one day (doc/data-model.md,
 // "Counter periods").
-type PeriodError string
+type PeriodError struct{ refusal *apierror.Error }
 
-func (e PeriodError) Error() string { return string(e) }
+func (e PeriodError) Error() string { return e.refusal.Error() }
+
+func (e PeriodError) Unwrap() error { return e.refusal }
+
+func periodError(code generated.ErrorCode, message string, params apierror.Params) PeriodError {
+	return PeriodError{apierror.New(code, message, params)}
+}
 
 // CheckCounterPeriods checks an intervention just written in tx, a create
 // (before is nil) or an edit, against the equipment's hour-meter
@@ -33,7 +41,8 @@ func CheckCounterPeriods(tx *sql.Tx, before, intervention *models.Intervention) 
 	if intervention.MeterStart != nil {
 		for _, r := range after {
 			if r.InterventionID != intervention.ID && r.Date == intervention.Date {
-				return PeriodError("This equipment already has an hour-meter replacement on that date")
+				return periodError(generated.ErrorCodeReplacementDateTaken,
+					"This equipment already has an hour-meter replacement on that date", nil)
 			}
 		}
 	}
@@ -61,13 +70,14 @@ func CheckCounterPeriods(tx *sql.Tx, before, intervention *models.Intervention) 
 			outside++
 		}
 	}
-	switch outside {
-	case 0:
+	if outside == 0 {
 		return nil
-	case 1:
-		return PeriodError("1 intervention of this equipment has a reading outside the counter period this replacement would give it")
 	}
-	return PeriodError(fmt.Sprintf("%d interventions of this equipment have readings outside the counter period this replacement would give them", outside))
+	message := "1 intervention of this equipment has a reading outside the counter period this replacement would give it"
+	if outside > 1 {
+		message = fmt.Sprintf("%d interventions of this equipment have readings outside the counter period this replacement would give them", outside)
+	}
+	return periodError(generated.ErrorCodeReplacementStrandsReadings, message, apierror.Params{"count": outside})
 }
 
 // checkPeriod refuses a reading outside its counter period: below the new
@@ -79,10 +89,14 @@ func checkPeriod(replacements models.Replacements, inv models.Intervention) erro
 	}
 	start, end := replacements.Period(inv)
 	if start != nil && *inv.HoursAt < start.MeterStart {
-		return PeriodError(fmt.Sprintf("Hours cannot be below %s h, the new counter's first reading at the hour-meter replacement of %s", hoursText(start.MeterStart), start.Date))
+		return periodError(generated.ErrorCodeHoursBelowNewCounter,
+			fmt.Sprintf("Hours cannot be below %s h, the new counter's first reading at the hour-meter replacement of %s", hoursText(start.MeterStart), start.Date),
+			apierror.Params{"hours": start.MeterStart, "date": start.Date})
 	}
 	if end != nil && *inv.HoursAt > end.HoursAt {
-		return PeriodError(fmt.Sprintf("Hours cannot be above %s h, the old counter's last reading at the hour-meter replacement of %s", hoursText(end.HoursAt), end.Date))
+		return periodError(generated.ErrorCodeHoursAboveOldCounter,
+			fmt.Sprintf("Hours cannot be above %s h, the old counter's last reading at the hour-meter replacement of %s", hoursText(end.HoursAt), end.Date),
+			apierror.Params{"hours": end.HoursAt, "date": end.Date})
 	}
 	return nil
 }

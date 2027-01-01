@@ -1,8 +1,10 @@
+import { i18n } from '@lingui/core'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import { formatCalendarDate } from '@/lib/locale'
 import { nextDateAndHoursText } from '@/lib/dueText'
 import { formatHours, responseOf, signedOutMessage } from '@/lib/format'
+import { changedSinceText, refusalReason } from '@/lib/refusals'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { stillOverdueText, timingText } from '@/lib/timingText'
 
@@ -49,7 +51,7 @@ export function resultLines(interventions: Intervention[], tasks: TaskRow[], equ
     const equipmentName = equipmentNameOf(intervention.equipmentId)
     const key = resultLineKey(intervention)
     if (intervention.taskId == null) {
-      return { key, name: intervention.exceptionalLabel ?? '', equipmentName, text: 'In the history' }
+      return { key, name: intervention.exceptionalLabel ?? '', equipmentName, text: i18n._('In the history') }
     }
     const task = taskById.get(intervention.taskId)
     return {
@@ -95,9 +97,6 @@ export interface LogWorkUndoApi {
   undoInterventionBatch(req: { slug: string, interventionUndo: InterventionUndo }): Promise<void>
 }
 
-/** The words of an undo refused because something changed since (doc/gui/interventions.md, "Undo"). */
-export const UNDO_CHANGED_SINCE = 'Something changed since. Delete these jobs from the history instead.'
-
 /**
  * Sends the batch's undo token back as it is (doc/data-model.md, "Logging
  * several jobs"): in one transaction the jobs are deleted with their photos
@@ -111,14 +110,14 @@ export async function undoBatch(slug: string, undo: InterventionUndo, api: LogWo
     return null
   } catch (err: unknown) {
     const response = responseOf(err)
-    if (response?.status === 409) return UNDO_CHANGED_SINCE
-    if (response?.status === 401) return signedOutMessage
+    if (response?.status === 409) return changedSinceText()
+    if (response?.status === 401) return signedOutMessage()
     if (response !== null) {
       try {
-        const body = await response.json() as { error?: unknown }
-        if (typeof body?.error === 'string') return body.error
+        const reason = refusalReason(await response.json())
+        if (reason !== null) return reason
       } catch { /* no reason given */ }
     }
-    return 'Failed to undo the jobs'
+    return i18n._('Failed to undo the jobs')
   }
 }
