@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { apiConfig } from '@/api/config'
 import { useReorder } from '@/hooks/useReorder'
 import { browserStorage } from '@/lib/browserStorage'
@@ -32,11 +34,13 @@ interface ReportData {
   interventions: InterventionRow[]
 }
 
-const sorts: { sort: ReportSort; label: string }[] = [
-  { sort: 'urgency', label: 'Urgency' },
-  { sort: 'oldest', label: 'Oldest intervention' },
-  { sort: 'name', label: 'Name' },
-]
+function sorts(): { sort: ReportSort; label: string }[] {
+  return [
+    { sort: 'urgency', label: i18n._('Urgency') },
+    { sort: 'oldest', label: i18n._('Oldest intervention') },
+    { sort: 'name', label: i18n._('Name') },
+  ]
+}
 
 /**
  * The equipment's Report page: controls to pick what is printed and a live
@@ -73,7 +77,7 @@ export function EquipmentReportPage({ slug, equipmentId }: { slug: string; equip
   }, [slug, equipmentId])
 
   if (loadError) return <section className="page"><div className="flash flash--error">{loadError}</div></section>
-  if (!data) return <section className="page"><p className="page__empty">Loading...</p></section>
+  if (!data) return <section className="page"><p className="page__empty"><Trans>Loading...</Trans></p></section>
   return <ReportView slug={slug} equipmentId={equipmentId} {...data} />
 }
 
@@ -127,37 +131,37 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
       <div className="report-toolbar">
         <a href={spacePath(slug, '/equipments/' + equipment.id)} className="back-link">&larr; {defaultTitle}</a>
         <div className="report-toolbar__actions">
-          <button className="button button--secondary" onClick={reset}>Reset</button>
-          <button className="button button--main" onClick={() => window.print()}>Print</button>
+          <button className="button button--secondary" onClick={reset}><Trans>Reset</Trans></button>
+          <button className="button button--main" onClick={() => window.print()}><Trans>Print</Trans></button>
         </div>
       </div>
       <div className="report-layout">
         <div className="report-controls">
           <fieldset className="report-group">
-            <legend>Document</legend>
+            <legend><Trans>Document</Trans></legend>
             <div className="form-field">
-              <label className="form-field__label" htmlFor="report-lang">Report language</label>
+              <label className="form-field__label" htmlFor="report-lang"><Trans>Report language</Trans></label>
               <select id="report-lang" value={prefs.lang} onChange={e => change({ lang: e.target.value as ReportLang })}>
                 {REPORT_LANGS.map(lang => <option key={lang} value={lang}>{REPORT_LANG_NAMES[lang]}</option>)}
               </select>
             </div>
             <div className="form-field">
-              <label className="form-field__label" htmlFor="report-title">Title</label>
+              <label className="form-field__label" htmlFor="report-title"><Trans>Title</Trans></label>
               <input id="report-title" type="text" value={prefs.title ?? defaultTitle} onChange={e => change({ title: storedTitle(e.target.value, equipment) })} />
             </div>
             <div className="form-field">
-              <label className="form-field__label" htmlFor="report-subtitle">Subtitle</label>
+              <label className="form-field__label" htmlFor="report-subtitle"><Trans>Subtitle</Trans></label>
               <input
                 id="report-subtitle"
                 type="text"
-                placeholder="e.g. boat name, serial number"
+                placeholder={i18n._('e.g. boat name, serial number')}
                 value={prefs.subtitle}
                 onChange={e => change({ subtitle: e.target.value })}
               />
             </div>
           </fieldset>
           <fieldset className="report-group">
-            <legend>Tasks</legend>
+            <legend><Trans>Tasks</Trans></legend>
             <p className="report-group__count">{reportSelectionText(prefs.selected.length, tasks.length)}</p>
             <div className="export-shortcuts">
               {exportShortcuts().map(({ shortcut, label }) => (
@@ -172,8 +176,8 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
               ))}
             </div>
             <div className="export-shortcuts">
-              <span className="report-group__sort-label">Sort:</span>
-              {sorts.map(({ sort, label }) => (
+              <span className="report-group__sort-label"><Trans>Sort:</Trans></span>
+              {sorts().map(({ sort, label }) => (
                 <button
                   key={sort}
                   className="button button--secondary report-shortcut"
@@ -204,7 +208,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                     <button
                       type="button"
                       className="report-task__handle"
-                      aria-label={`Move ${name}`}
+                      aria-label={i18n._('Move {name}', { name })}
                       {...order.handleProps(id)}
                     >
                       &#8942;&#8942;
@@ -212,7 +216,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                     <button
                       type="button"
                       className="button button--text report-task__move"
-                      aria-label={`Move ${name} up`}
+                      aria-label={i18n._('Move {name} up', { name })}
                       {...order.moveProps(id, -1)}
                     >
                       &uarr;
@@ -220,7 +224,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                     <button
                       type="button"
                       className="button button--text report-task__move"
-                      aria-label={`Move ${name} down`}
+                      aria-label={i18n._('Move {name} down', { name })}
                       {...order.moveProps(id, 1)}
                     >
                       &darr;
@@ -232,8 +236,8 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
             </div>
           </fieldset>
           <fieldset className="report-group">
-            <legend>Last interventions</legend>
-            {days.length === 0 && <p className="report-group__count">No interventions yet.</p>}
+            <legend><Trans>Last interventions</Trans></legend>
+            {days.length === 0 && <p className="report-group__count"><Trans>No interventions yet.</Trans></p>}
             {days.length > 0 && (
               <div className="report-day-list">
                 {days.map(day => (
@@ -249,7 +253,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
             {days.length > 0 && (
               <label className="report-day">
                 <input type="checkbox" checked={prefs.comments} onChange={e => change({ comments: e.target.checked })} />
-                Show comments
+                <Trans>Show comments</Trans>
               </label>
             )}
           </fieldset>
@@ -265,7 +269,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
 /** The document, as it prints: a header and the Work to do table. */
 function ReportSheet({ doc }: { doc: ReportDocument }) {
   return (
-    <article className="report-doc" lang={doc.lang} aria-label="Report document">
+    <article className="report-doc" lang={doc.lang} aria-label={i18n._('Report document')}>
       <header>
         <h1>{doc.title}</h1>
         {doc.subtitle && <p className="report-doc__subtitle">{doc.subtitle}</p>}
