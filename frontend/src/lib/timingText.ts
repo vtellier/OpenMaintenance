@@ -1,5 +1,6 @@
 import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { expiresOnDateText, expiresOnText, hoursLeftText, nextHoursText, nextOnText, spanOfDays } from '@/lib/durationText'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import type { Locale } from '@/lib/locale'
 import { formatHours } from '@/lib/format'
@@ -104,15 +105,14 @@ function aheadText(task: TimingInput, color: TimingColor, options: TimingOptions
   const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     if (!date) return null
-    const left = task.dueInDays == null ? '' : ', ' + timeLeft(task.dueInDays)
+    const left = task.dueInDays == null ? null : spanOfDays(task.dueInDays)
     return task.dueTrigger === 'months'
-      ? { color, short: date, long: `Next on ${date}${left}.` }
-      : { color, short: 'Expires ' + date, long: `Expires on ${date}${left}.` }
+      ? { color, short: date, long: nextOnText(date, left) }
+      : { color, short: expiresOnDateText(date), long: expiresOnText(date, left) }
   }
   if (task.dueInHours == null) return null
-  const short = formatHours(Math.round(task.dueInHours)) + ' left'
-  const at = atHours(task.nextDueHours, options.totalHours)
-  return { color, short, long: at ? `Next at ${at}, ${short}.` : `Next ${short}.` }
+  const left = Math.round(task.dueInHours)
+  return { color, short: hoursLeftText(left), long: nextHoursText(left, task.nextDueHours, options.totalHours) }
 }
 
 /** Everything an incomplete task lacks, one sentence after the other. */
@@ -126,16 +126,6 @@ export function atHours(nextDueHours: number | null | undefined, totalHours: boo
   return formatHours(nextDueHours) + (totalHours ? ' total' : '')
 }
 
-/** The time left: in days up to 60 days, then in months (doc/gui/design.md, "Dates and numbers"). */
-function timeLeft(days: number): string {
-  return days <= 60 ? 'in ' + countDays(days) : 'in ' + countMonths(days)
-}
-
 function countDays(days: number): string {
   return days === 1 ? '1 day' : days + ' days'
-}
-
-function countMonths(days: number): string {
-  const months = Math.floor(days / 30)
-  return months === 1 ? '1 month' : months + ' months'
 }

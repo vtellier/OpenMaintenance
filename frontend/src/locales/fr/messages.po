@@ -380,6 +380,11 @@ msgid "{count, plural, one {Too many attempts. Try again in {amount} minute.} ot
 msgstr "{count, plural, one {Trop de tentatives. Réessayez dans {amount} minute.} many {Trop de tentatives. Réessayez dans {amount} de minutes.} other {Trop de tentatives. Réessayez dans {amount} minutes.}}"
 
 #. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "{name}, no reading yet"
+msgstr "{name}, pas encore de relevé"
+
+#. js-lingui-explicit-id
 #: src/lib/spaces.ts
 msgid "Space not found."
 msgstr "Espace introuvable."

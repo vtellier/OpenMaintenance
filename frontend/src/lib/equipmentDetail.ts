@@ -10,7 +10,8 @@ import { newestFirst } from '@/lib/interventions'
 import { photoThumbnailUrl } from '@/lib/photos'
 import type { PhotoCopySize } from '@/lib/photos'
 import { triggerText } from '@/lib/taskRow'
-import { formatTimestampDate, isHoursStale, relativeTime, Timestamp } from '@/lib/timestamp'
+import { readText } from '@/lib/durationText'
+import { ageSince, formatTimestampDate, isHoursStale, Timestamp } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
 
 // The equipment page (doc/gui/equipments.md, "Equipment page"): everything
@@ -57,7 +58,7 @@ export function hourMeterReadingText(eq: HourMeterEquipment, hasReplacement: boo
 
 /** When the reading was taken: "read 12 days ago". */
 export function hourMeterReadText(eq: { hoursUpdatedAt?: Timestamp }): string {
-  return 'read ' + relativeTime(eq.hoursUpdatedAt)
+  return readText(ageSince(eq.hoursUpdatedAt))
 }
 
 /**

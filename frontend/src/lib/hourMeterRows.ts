@@ -1,7 +1,8 @@
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
+import { atMostHoursLeftText, hoursLeftText, readSuffixText } from '@/lib/durationText'
 import { formatHours } from '@/lib/format'
-import { readingAgeText } from '@/lib/hourMeters'
+import { readingAge } from '@/lib/hourMeters'
 import { NO_READING_TEXT } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isHoursStale } from '@/lib/timestamp'
@@ -40,7 +41,7 @@ export function hourMetersSeeMoreText(rest: number, unfolded: boolean): string {
  */
 export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string } {
   if (eq.hours == null) return { text: NO_READING_TEXT, age: '' }
-  return { text: formatHours(eq.hours), age: `, read ${readingAgeText(eq, now)}` }
+  return { text: formatHours(eq.hours), age: readSuffixText(readingAge(eq, now)) }
 }
 
 /** Whether the reading's age takes the warning color: older than 7 days (`hours_updated_at`). No reading, no age. */
@@ -87,7 +88,7 @@ export function hourBarOf(task: Pick<TaskRow, 'hoursInterval' | 'dueInHours'>, r
   const fill = (task.hoursInterval - task.dueInHours) / task.hoursInterval
   return {
     usedText: `${used.toLocaleString()} of ${formatHours(task.hoursInterval)} used`,
-    leftText: (readingStale ? 'at most ' : '') + formatHours(left) + ' left',
+    leftText: readingStale ? atMostHoursLeftText(left) : hoursLeftText(left),
     fill: Math.min(1, Math.max(0, fill)),
     warning: hoursLeftInDueSoonWindow(task.dueInHours, task.hoursInterval),
   }

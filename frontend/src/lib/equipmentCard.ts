@@ -4,7 +4,7 @@ import type { CalendarDate } from '@/lib/calendar-date'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
-import { formatHours } from '@/lib/format'
+import { expiresOnDateText, hoursLeftText, nextOnDateText } from '@/lib/durationText'
 import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
 import type { SetAsideReason } from '@/lib/setAside'
 import { reasonNeed } from '@/lib/setAside'
@@ -77,10 +77,10 @@ export function cardDueSoonText(task: CardTask, now: Date = new Date()): string 
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const date = formatCalendarDate(task.nextDueDate, now, detectLocale())
     if (!date) return 'Due soon'
-    return (task.dueTrigger === 'months' ? 'Next on ' : 'Expires ') + date
+    return task.dueTrigger === 'months' ? nextOnDateText(date) : expiresOnDateText(date)
   }
   if (task.dueTrigger === 'hours' && task.dueInHours != null) {
-    return formatHours(task.dueInHours) + ' left'
+    return hoursLeftText(task.dueInHours)
   }
   return 'Due soon'
 }

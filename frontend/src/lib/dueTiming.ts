@@ -1,4 +1,5 @@
 import { Task } from '@generated/api/models/Task'
+import { dueInHoursText, dueInText, expiresInText, spanOfDays } from '@/lib/durationText'
 import { formatHours } from '@/lib/format'
 import { missingText } from '@/lib/incomplete'
 
@@ -17,28 +18,23 @@ export function dueTimingText(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTri
     if (days == null) return ''
     if (days === 0) return 'Due today'
     if (days < 0) return countDays(-days) + ' late'
-    return days <= 60 ? 'in ' + countDays(days) : 'in ' + countMonths(days)
+    return dueInText(spanOfDays(days))
   }
   if (task.dueTrigger === 'expiry') {
     const days = task.dueInDays
     if (days == null) return ''
     if (days === 0) return 'Expires today'
     if (days < 0) return 'Expired ' + countDays(-days) + ' ago'
-    return days <= 60 ? 'Expires in ' + countDays(days) : 'Expires in ' + countMonths(days)
+    return expiresInText(spanOfDays(days))
   }
   if (task.dueTrigger === 'hours' && task.dueInHours != null) {
     const hours = Math.round(task.dueInHours)
     if (hours === 0) return 'Due now'
-    return hours < 0 ? formatHours(-hours) + ' over' : 'in ' + formatHours(hours)
+    return hours < 0 ? formatHours(-hours) + ' over' : dueInHoursText(hours)
   }
   return ''
 }
 
 function countDays(days: number): string {
   return days === 1 ? '1 day' : days + ' days'
-}
-
-// The time left beyond 60 days reads in months (design.md, "Dates and numbers").
-function countMonths(days: number): string {
-  return Math.floor(days / 30) + ' months'
 }

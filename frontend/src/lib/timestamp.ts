@@ -1,3 +1,5 @@
+import { ageOfDays, ageText } from '@/lib/durationText'
+import type { Age } from '@/lib/durationText'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
 
 /**
@@ -37,17 +39,15 @@ export function formatTimestampDate(value: Timestamp, now: Date = new Date()): s
  * Time elapsed since a timestamp: "today" under a day, then in days up to 60
  * days and in months beyond ("1 day ago", "12 days ago", "5 months ago" —
  * doc/gui/design.md, "Dates and numbers": time passed is in days, then in
- * months, so no "m" that reads as months); 'never' when unknown. As
- * readingAgeText (hourMeters.ts) reads it.
+ * months, so no "m" that reads as months); 'never' when unknown.
  */
 export function relativeTime(value: Timestamp): string {
+  return ageText(ageSince(value))
+}
+
+export function ageSince(value: Timestamp): Age {
   const d = parse(value)
-  if (!d) return 'never'
-  const days = Math.floor((Date.now() - d.getTime()) / MS_PER_DAY)
-  if (days <= 0) return 'today'
-  if (days === 1) return '1 day ago'
-  if (days <= 60) return days + ' days ago'
-  return Math.floor(days / 30) + ' months ago'
+  return d ? ageOfDays(Math.floor((Date.now() - d.getTime()) / MS_PER_DAY)) : { unit: 'never' }
 }
 
 /** Whether the last hour-meter reading is older than the staleness threshold. */

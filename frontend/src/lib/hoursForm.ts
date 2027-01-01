@@ -1,9 +1,10 @@
 import { EquipmentHoursCorrectionInput } from '@generated/api/models/EquipmentHoursCorrectionInput'
 import { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
+import { sameNumberText } from '@/lib/durationText'
 import { extractErrorMessage, formatHours } from '@/lib/format'
 import type { ReadingField } from '@/lib/readingChanged'
 import { EquipmentRow } from '@/lib/rows'
-import { relativeTime } from '@/lib/timestamp'
+import { ageSince } from '@/lib/timestamp'
 import type { Timestamp } from '@/lib/timestamp'
 
 // The two hour-meter forms: "Update hours", which only moves the reading up
@@ -81,7 +82,7 @@ export function hoursUpdateFormOf(eq: Pick<EquipmentRow, 'hours'>): HoursUpdateV
  */
 export function readingNowText(hours: number | null, hoursUpdatedAt: Timestamp): string | null {
   if (hours == null) return null
-  return `${formatHours(hours)}, read ${relativeTime(hoursUpdatedAt)}. If it has not run since, save the same number.`
+  return sameNumberText(formatHours(hours), ageSince(hoursUpdatedAt))
 }
 
 /**
