@@ -340,8 +340,6 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 	return err
 }
 
-// isRefusal reports whether an error is the client's mistake: a sentence, with
-// a code or not.
 func isRefusal(err error) bool {
 	var sentence refusal
 	var coded *apierror.Error

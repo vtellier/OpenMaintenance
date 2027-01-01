@@ -67,8 +67,6 @@ func refuse(ctx echo.Context, status int, err error) error {
 	return ctx.JSON(status, refusalBody(err))
 }
 
-// refusalBody is the sentence of a refusal, with its code and its params when
-// it has them.
 func refusalBody(err error) generated.ErrorResponse {
 	var r *apierror.Error
 	if !errors.As(err, &r) {

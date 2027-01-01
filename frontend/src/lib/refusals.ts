@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { ErrorCode } from '@generated/api/models/ErrorCode'
 import { counted } from '@/lib/durationText'
-import { formatHours, formatNumber } from '@/lib/locale'
+import { formatCalendarDate, formatHours, formatNumber } from '@/lib/locale'
 
 type Params = Record<string, unknown>
 
@@ -12,6 +12,13 @@ export const addressTakenText = () => i18n._('This address is taken.')
 function withNumbers(params: Params, names: string[], words: (...values: number[]) => string): string | null {
   const values = names.map(name => params[name])
   return values.every(value => typeof value === 'number') ? words(...values) : null
+}
+
+function withDatedReading(params: Params, words: (values: { hours: string, date: string }) => string): string | null {
+  const { hours, date } = params
+  return typeof hours === 'number' && typeof date === 'string'
+    ? words({ hours: formatHours(hours), date: formatCalendarDate(date) })
+    : null
 }
 
 const wordings: Record<ErrorCode, (params: Params) => string | null> = {
@@ -66,6 +73,22 @@ const wordings: Record<ErrorCode, (params: Params) => string | null> = {
   reading_lower: p => withNumbers(p, ['current'], current =>
     i18n._('hours cannot be lower than the current reading ({current})', { current: formatHours(current) })),
   reading_not_first: () => i18n._('hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.'),
+  name_required: () => i18n._('Name is required'),
+  group_name_taken: () => i18n._('A group with this name already exists'),
+  group_not_found: () => i18n._('Group not found'),
+  equipment_not_found: () => i18n._('Equipment not found'),
+  hours_negative: () => i18n._('Hours cannot be negative'),
+  decommissioning_future: () => i18n._('Decommissioning date cannot be in the future'),
+  decommissioning_before_commissioning: () => i18n._('Decommissioning date cannot be before the commissioning date'),
+  hours_not_tracked: () => i18n._('equipment does not track hours'),
+  replacement_untracked: () => i18n._('An hour-meter replacement needs an equipment that tracks hours'),
+  replacement_date_taken: () => i18n._('This equipment already has an hour-meter replacement on that date'),
+  replacement_strands_readings: p => withNumbers(p, ['count'], count =>
+    i18n._('{count, plural, one {{amount} intervention of this equipment has a reading outside the counter period this replacement would give it} other {{amount} interventions of this equipment have readings outside the counter period this replacement would give them}}', counted(count))),
+  hours_below_new_counter: p => withDatedReading(p, values =>
+    i18n._("Hours cannot be below {hours}, the new counter's first reading at the hour-meter replacement of {date}", values)),
+  hours_above_old_counter: p => withDatedReading(p, values =>
+    i18n._("Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}", values)),
 }
 
 export function refusalText(code: unknown, params: Params = {}): string | null {

@@ -180,8 +180,6 @@ func confirm(db *sql.DB, eq *models.Equipment, hours float64) error {
 
 const backwardsText = "hours cannot be lower than the current reading"
 
-// backwards is the refusal of an explicit reading lower than the current one,
-// which is given to the app when it is known.
 func backwards(message string, current *float64) error {
 	var params apierror.Params
 	if current != nil {

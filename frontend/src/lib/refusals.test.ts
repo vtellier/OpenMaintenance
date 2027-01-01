@@ -11,10 +11,13 @@ const schema = contract.slice(contract.indexOf('\n    ErrorCode:\n')).split(/\n 
 const codes = [...schema.matchAll(/^ {8}- (\w+)$/gm)].map(m => m[1])
 const paramsOf = new Map([...schema.matchAll(/^ {8}(\w+): \[(.*)\]$/gm)].map(m => [m[1], m[2].split(', ')]))
 
-const samples: Record<string, { value: number, shown: string }> = {
+const samples: Record<string, { value: number | string, shown: string }> = {
   min: { value: 1234, shown: '1,234' },
   max: { value: 5678, shown: '5,678' },
   current: { value: 9012, shown: '9,012' },
+  count: { value: 3456, shown: '3,456' },
+  hours: { value: 7890, shown: '7,890' },
+  date: { value: '2014-05-27', shown: 'May 27, 2014' },
 }
 const sampleParams = Object.fromEntries(Object.entries(samples).map(([name, s]) => [name, s.value]))
 

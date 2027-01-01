@@ -1,6 +1,6 @@
 import { Intervention } from '@generated/api/models/Intervention'
 import { formatFileSize, formatHours } from '@/lib/locale'
-import { refusalReason } from '@/lib/refusals'
+import { refusalReason, refusalText } from '@/lib/refusals'
 
 /**
  * The reading of an intervention: "512 h", or the two readings of an
@@ -34,6 +34,16 @@ export async function extractErrorMessage(err: unknown, fallback: string): Promi
     } catch { /* ignore */ }
   }
   return fallback
+}
+
+/** The app's wording of the refusal a failed request carries, null without a code the app knows. */
+export async function codedRefusal(err: unknown): Promise<string | null> {
+  try {
+    const body = await responseOf(err)?.json() as { code?: unknown, params?: Record<string, unknown> } | undefined
+    return refusalText(body?.code, body?.params)
+  } catch {
+    return null
+  }
 }
 
 /** What a page says when the server did not answer. */

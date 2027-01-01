@@ -884,6 +884,66 @@ msgid "hours is only the first reading of an hour-meter being turned on: nothing
 msgstr "las horas solo sirven para la primera lectura de un horómetro que se activa: no se ha cambiado nada. Una lectura posterior se aumenta o se confirma por separado, y una lectura errónea se corrige en la aplicación."
 
 #. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A group with this name already exists"
+msgstr "Ya existe un grupo con este nombre."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Group not found"
+msgstr "Grupo no encontrado"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Equipment not found"
+msgstr "Equipo no encontrado"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Hours cannot be negative"
+msgstr "Las horas no pueden ser negativas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Decommissioning date cannot be in the future"
+msgstr "La fecha «Fuera de servicio desde» no puede estar en el futuro."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Decommissioning date cannot be before the commissioning date"
+msgstr "La fecha «Fuera de servicio desde» no puede ser anterior a la fecha «En servicio desde»."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "equipment does not track hours"
+msgstr "Este equipo no lleva la cuenta de las horas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "An hour-meter replacement needs an equipment that tracks hours"
+msgstr "Una sustitución del horómetro necesita un equipo que lleve la cuenta de las horas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This equipment already has an hour-meter replacement on that date"
+msgstr "Este equipo ya tiene una sustitución del horómetro en esa fecha."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {{amount} intervention of this equipment has a reading outside the counter period this replacement would give it} other {{amount} interventions of this equipment have readings outside the counter period this replacement would give them}}"
+msgstr "{count, plural, one {{amount} intervención de este equipo tiene una lectura fuera del período del horómetro que esta sustitución le daría.} many {{amount} intervenciones de este equipo tienen lecturas fuera del período del horómetro que esta sustitución les daría.} other {{amount} intervenciones de este equipo tienen lecturas fuera del período del horómetro que esta sustitución les daría.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Hours cannot be below {hours}, the new counter's first reading at the hour-meter replacement of {date}"
+msgstr "La lectura no puede ser inferior a {hours}, la primera lectura del nuevo horómetro en la sustitución del horómetro del {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}"
+msgstr "La lectura no puede ser superior a {hours}, la última lectura del antiguo horómetro en la sustitución del horómetro del {date}."
+
+#. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
 msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
 msgstr "Código incorrecto. Comprueba que la aplicación muestra OpenMaintenance y que el reloj de tu teléfono está en hora."
