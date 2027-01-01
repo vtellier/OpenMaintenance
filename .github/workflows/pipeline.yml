@@ -86,6 +86,10 @@ jobs:
         working-directory: frontend
         run: pnpm lingui:check
 
+      - name: Check the Spanish translation is complete
+        working-directory: frontend
+        run: pnpm lingui:check:es
+
       - name: Typecheck frontend
         working-directory: frontend
         run: pnpm run typecheck

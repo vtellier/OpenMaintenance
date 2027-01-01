@@ -19,7 +19,8 @@
     "test:unit": "vitest run",
     "lingui:extract": "lingui extract",
     "lingui:compile": "lingui compile",
-    "lingui:check": "lingui check sync"
+    "lingui:check": "lingui check sync",
+    "lingui:check:es": "lingui check missing --locale es --mode catalog"
   },
   "dependencies": {
     "@lingui/core": "^6.0.0",
