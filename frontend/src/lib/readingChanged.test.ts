@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { changedNotes, checkReadings, readingChangedNote, withReadings } from '@/lib/readingChanged'
 import type { ReadingReader } from '@/lib/readingChanged'
@@ -79,5 +81,45 @@ describe('withReadings: the equipments as they are now', () => {
     const rows = [{ id: 10, name: 'Main Engine', hours: 5000 }, { id: 11, name: 'Winch', hours: 7 }]
     expect(withReadings(rows, { 10: { hours: 500 } }))
       .toEqual([{ id: 10, name: 'Main Engine', hours: 500 }, { id: 11, name: 'Winch', hours: 7 }])
+  })
+})
+
+describe('the reading-changed texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'The reading changed to {hours} since you opened this page. Check it, then save again.':
+      'La lecture est passée à {hours} depuis l’ouverture de cette page. Vérifiez-la, puis enregistrez à nouveau.',
+    'The reading changed to {hours} since you opened this form. Check it, then save again.':
+      'La lecture est passée à {hours} depuis l’ouverture de ce formulaire. Vérifiez-la, puis enregistrez à nouveau.',
+    'The reading was removed since you opened this page. Check it, then save again.':
+      'La lecture a été retirée depuis l’ouverture de cette page. Vérifiez-la, puis enregistrez à nouveau.',
+    'The reading was removed since you opened this form. Check it, then save again.':
+      'La lecture a été retirée depuis l’ouverture de ce formulaire. Vérifiez-la, puis enregistrez à nouveau.',
+    'Could not check the hour meter, so nothing was saved. Try again.':
+      'Impossible de vérifier le compteur horaire, donc rien n’a été enregistré. Réessayez.',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the note under the changed field in the language in use', () => {
+    expect(readingChangedNote(500, 'page'))
+      .toBe('La lecture est passée à 500\u00a0h depuis l’ouverture de cette page. Vérifiez-la, puis enregistrez à nouveau.')
+    expect(readingChangedNote(500, 'form'))
+      .toBe('La lecture est passée à 500\u00a0h depuis l’ouverture de ce formulaire. Vérifiez-la, puis enregistrez à nouveau.')
+    expect(readingChangedNote(null, 'page'))
+      .toBe('La lecture a été retirée depuis l’ouverture de cette page. Vérifiez-la, puis enregistrez à nouveau.')
+    expect(readingChangedNote(null, 'form'))
+      .toBe('La lecture a été retirée depuis l’ouverture de ce formulaire. Vérifiez-la, puis enregistrez à nouveau.')
+  })
+
+  it('resolves the reason of a failed read in the language in use', async () => {
+    const unreachable: ReadingReader = { getEquipment: async () => { throw new Error('network down') } }
+    expect(await checkReadings([{ equipmentId: 10, shown: 5000, typed: false }], unreachable))
+      .toEqual({ kind: 'failed', reason: 'Impossible de vérifier le compteur horaire, donc rien n’a été enregistré. Réessayez.' })
   })
 })

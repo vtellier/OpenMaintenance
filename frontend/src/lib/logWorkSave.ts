@@ -1,4 +1,5 @@
-import { formatNumber } from '@/lib/locale'
+import { i18n } from '@lingui/core'
+import { counted } from '@/lib/durationText'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { InterventionBatchResult } from '@generated/api/models/InterventionBatchResult'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
@@ -12,7 +13,7 @@ import { backHref } from '@/lib/navigation'
 import type { ReadingField } from '@/lib/readingChanged'
 import type { EquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
-import { unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
+import { writeFailureOf } from '@/lib/writeFailure'
 
 // The rules of Log work's save (doc/gui/interventions.md, "Saving";
 // doc/data-model.md, "Logging several jobs"): the batch's jobs built from
@@ -143,8 +144,8 @@ export async function saveBatch(slug: string, interventions: InterventionInput[]
 async function batchRefusalOf(err: unknown): Promise<{ index: number | null, reason: string }> {
   const failure = await writeFailureOf(err)
   if (failure.kind === 'signed-out') return { index: null, reason: signedOutMessage() }
-  if (failure.kind === 'unknown') return { index: null, reason: unknownOutcomeMessage('the history') }
-  return { index: failure.index, reason: failure.reason ?? 'Failed to save the jobs' }
+  if (failure.kind === 'unknown') return { index: null, reason: i18n._('No answer from the server. Check the history before saving again.') }
+  return { index: failure.index, reason: failure.reason ?? i18n._('Failed to save the jobs') }
 }
 
 /**
@@ -218,12 +219,12 @@ export function photoFailureReasons(failed: PendingPhoto[]): string[] {
 
 /** What the result says when photos failed: "1 photo could not be added". */
 export function photoFailureText(count: number): string {
-  return count === 1 ? '1 photo could not be added' : `${formatNumber(count)} photos could not be added`
+  return i18n._('{count, plural, one {{amount} photo could not be added} other {{amount} photos could not be added}}', counted(count))
 }
 
 /** The result's title: "3 jobs logged". */
 export function resultTitle(count: number): string {
-  return count === 1 ? '1 job logged' : `${formatNumber(count)} jobs logged`
+  return i18n._('{count, plural, one {{amount} job logged} other {{amount} jobs logged}}', counted(count))
 }
 
 /**

@@ -69,7 +69,7 @@ function topEntry(e: NavEntry) {
     case 'Equipment': content = <Trans id="Equipment">Equipment</Trans>; break
     case 'History': content = <Trans id="History">History</Trans>; break
     case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
-    case 'Log work': content = <Trans>Log work</Trans>; break
+    case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
     case 'Search': content = <Trans id="Search">Search</Trans>; break
     default: content = e.label
   }
@@ -97,7 +97,7 @@ function tabEntry(e: NavEntry) {
     case 'Equipment': content = <Trans id="Equipment">Equipment</Trans>; break
     case 'History': content = <Trans id="History">History</Trans>; break
     case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
-    case 'Log work': content = <Trans>Log work</Trans>; break
+    case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
     case 'Search': content = <Trans id="Search">Search</Trans>; break
     default: content = e.label
   }

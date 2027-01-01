@@ -17,7 +17,9 @@ export function interventionReadingsText(
 ): string {
   if (inv.hoursAt == null) return ''
   const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(h => formatHours(h)).join(' → ')
-  return withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings
+  return withTotal && inv.hoursTotal != null
+    ? i18n._('{readings} (total {hours})', { readings, hours: formatHours(inv.hoursTotal) })
+    : readings
 }
 
 export { formatFileSize, formatHours }

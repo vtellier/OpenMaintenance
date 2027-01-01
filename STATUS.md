@@ -366,3 +366,27 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Stopped:** #389 remains unmerged in draft PR #400 after its plural-helper slice failed twice. #391-#397 are blocked by #389 directly or through #391-#396, so they were not implemented.
 - **Verified:** #390's final CI run 53091053280 is fully green; local production browser coverage is 604/604, and the release-clock repair's focused coverage is 44/44.
 - **Next:** review the partial release PR and its decisions, test schema 22 on a copy of a real database, approve resuming #389 if the full localisation queue is wanted, then merge with a merge commit and tag only when the intended scope is ready.
+
+## 2027-01-01 — Slice 1 of #394: translatable task page and task form
+
+- **Landed:** on `feat/issue-394-translatable-task-screens`, the task page and task form texts are whole Lingui messages (74f94389 tests, 45830507 logic, c3832116 screens, 2767d1c4 catalogs); fr/es fall back to English until translated.
+- **Decided:** back-label names use plain `i18n._`, which duplicates six macro msgids (Home, Equipment, History, Search, Settings, Can't do yet) as flagged entries; extract runs twice to reach a fixed point, and both keys keep working.
+- **Left to their slices:** set-aside, give-dates and shared photos/documents texts (#393), and the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed).
+- **Verified:** lingui:check, lint, typecheck, build, the full unit suite (12971 passed) and `make build` all pass; no Playwright run.
+- **Next:** slices 2 and 3 of #394, then the fr/es translations.
+
+## 2027-01-01 — Slice 2 of #394: translatable log work, history and past work
+
+- **Landed:** on `feat/issue-394-translatable-task-screens`, the log work, history and past work texts are whole Lingui messages (e9e36ef5 tests, aa3419df logic, c57e46fd screens, 986b19cd catalogs); fr/es fall back to English until translated.
+- **Decided:** text constants became functions resolved when shown (logWorkLoadError, historyLoadError, pastWorkLoadError, undoChangedSinceText, hoursFieldLabel); the Continue button's 0 case is a `=0` plural form; data joins with " · " stay data, not messages.
+- **Left to their slices:** dates, set-aside and give-dates texts, shared photos/documents texts (#393; log work's own photo texts are translatable in #394), the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed, LeaveWithoutSaving), and format.ts/writeFailure.ts shared messages.
+- **Verified:** lingui:check, lint, typecheck, build, the full unit suite (13127 passed) and `make build` all pass; no Playwright run.
+- **Next:** slice 3 of #394, then the fr/es translations.
+
+## 2027-01-01 — Slice 3 of #394: translatable search, report controls and Markdown export
+
+- **Landed:** on `feat/issue-394-translatable-task-screens`, the search screens, the report page's controls and the Markdown export's headings are whole Lingui messages (872cf554 tests, 4e873f64 logic, d5f12166 screens, 4e466192 catalogs); fr/es fall back to English until translated.
+- **Decided:** the report's default language follows the app's language (via the locale module), a remembered choice still wins and German stays in the picker; the export's cell words and its dialog were left out of this slice and made translatable by the review fixes; SearchDocumentViewer's Download stays #393's.
+- **Left to their slices:** the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed, LeaveWithoutSaving), dates and set-aside texts, shared photos/documents texts (#393), outOfServiceSinceText.
+- **Verified:** lingui:check, lint, typecheck, build, the full unit suite (13193 passed) and `make build` all pass; no Playwright run.
+- **Next:** the fr/es translations of #394's messages.

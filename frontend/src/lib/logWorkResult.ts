@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import { formatCalendarDate } from '@/lib/locale'
@@ -50,7 +51,7 @@ export function resultLines(interventions: Intervention[], tasks: TaskRow[], equ
     const equipmentName = equipmentNameOf(intervention.equipmentId)
     const key = resultLineKey(intervention)
     if (intervention.taskId == null) {
-      return { key, name: intervention.exceptionalLabel ?? '', equipmentName, text: 'In the history' }
+      return { key, name: intervention.exceptionalLabel ?? '', equipmentName, text: i18n._('In the history') }
     }
     const task = taskById.get(intervention.taskId)
     return {
@@ -117,6 +118,6 @@ export async function undoBatch(slug: string, undo: InterventionUndo, api: LogWo
         if (reason !== null) return reason
       } catch { /* no reason given */ }
     }
-    return 'Failed to undo the jobs'
+    return i18n._('Failed to undo the jobs')
   }
 }

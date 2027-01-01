@@ -663,7 +663,7 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
       line={<>{equipment?.name ?? ''} · <span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span></>}
     >
       <a className={(main ? 'button button--main' : 'button button--secondary') + ' do-next__log'} href={logWorkHref(slug, { taskId: task.id, equipmentId: null })}>
-        <Trans>Log work</Trans>
+        <Trans id="Log work">Log work</Trans>
       </a>
       <button
         type="button"

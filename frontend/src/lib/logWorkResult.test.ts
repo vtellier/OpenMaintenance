@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { nextDateText, resultLines, undoBatch } from '@/lib/logWorkResult'
 import type { LogWorkUndoApi } from '@/lib/logWorkResult'
+import { changedSinceText } from '@/lib/refusals'
 
 // The rules of Log work's result and Undo (doc/gui/interventions.md, "The
 // result" and "Undo"; doc/data-model.md, "Logging several jobs"): the lines of
@@ -126,5 +129,43 @@ describe('undoBatch: the token sent back as it is', () => {
       undoInterventionBatch: async () => { throw new Error('network down') },
     }
     expect(await undoBatch('my-space', token, unreachable)).toBe('Failed to undo the jobs')
+  })
+})
+
+describe('the result texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'In the history': 'Dans l’historique',
+    'Something changed since. Delete these jobs from the history instead.':
+      'Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.',
+    'Failed to undo the jobs': 'Échec de l’annulation des jobs',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the one-off repair line in the language in use', () => {
+    const saved = [{ id: 42, taskId: null, exceptionalLabel: 'Fixed the bilge pump', equipmentId: 11 }] as Intervention[]
+    const lines = resultLines(saved, [], [winch], NOW)
+    expect(lines[0].text).toBe('Dans l’historique')
+  })
+
+  it('resolves the words of a refused undo in the language in use', async () => {
+    const token = { interventions: [], equipments: [], tasks: [] } as InterventionUndo
+    const changed: LogWorkUndoApi = {
+      undoInterventionBatch: async () => {
+        throw new ResponseError(new Response(JSON.stringify({ error: 'Something changed since' }), { status: 409 }))
+      },
+    }
+    expect(await undoBatch('my-space', token, changed)).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
+    expect(changedSinceText()).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
+    const unreachable: LogWorkUndoApi = {
+      undoInterventionBatch: async () => { throw new Error('network down') },
+    }
+    expect(await undoBatch('my-space', token, unreachable)).toBe('Échec de l’annulation des jobs')
   })
 })

@@ -1,5 +1,7 @@
 import { i18n } from '@lingui/core'
-import { formatNumber } from '@/lib/locale'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { counted } from '@/lib/durationText'
+import { formatCalendarDate, formatHours, formatNumber } from '@/lib/locale'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow } from '@/lib/rows'
 import { parseSpaceAddress } from '@/lib/spaceAddress'
@@ -12,7 +14,9 @@ import type { TimingInput, TimingText } from '@/lib/timingText'
 // navigation.ts; the name this page gives Back stays here.
 
 /** What a failed load of the task page says, with Try again (doc/gui/design.md, "Layout"). */
-export const TASK_LOAD_ERROR = 'Could not load the task. Try again.'
+export function taskLoadError(): string {
+  return i18n._('Could not load the task. Try again.')
+}
 
 /** One part of a task's description: plain text, or a web address to render as a link. */
 export interface DescriptionPart {
@@ -52,18 +56,15 @@ export function taskBackLabel(href: string, equipmentHref: string, equipmentName
  * cannot be undone. A task with nothing logged names only its photos.
  */
 export function deleteTaskQuestion(jobCount: number): string {
-  const what = jobCount === 0
-    ? 'All its photos go with it.'
-    : jobCount === 1
-      ? 'Its 1 logged job and all photos go with it.'
-      : `Its ${formatNumber(jobCount)} logged jobs and all photos go with it.`
-  return `Delete this task? ${what} This can't be undone.`
+  return i18n._(
+    "{count, plural, =0 {Delete this task? All its photos go with it. This can't be undone.} one {Delete this task? Its {amount} logged job and all photos go with it. This can't be undone.} other {Delete this task? Its {amount} logged jobs and all photos go with it. This can't be undone.}}",
+    counted(jobCount),
+  )
 }
 
 /** The heading of the task's logged jobs (doc/gui/tasks.md, "Task page"). */
 export function doneHeading(count: number): string {
-  if (count === 0) return 'Never logged'
-  return count === 1 ? 'Done once' : `Done ${formatNumber(count)} times`
+  return i18n._('{count, plural, =0 {Never logged} one {Done once} other {Done {amount} times}}', counted(count))
 }
 
 /**
@@ -73,12 +74,22 @@ export function doneHeading(count: number): string {
  * and Done before and History do not change.
  */
 export function doneRowSubtitle(inv: { comments?: string | null; location?: string | null }): string {
-  return inv.comments || inv.location || 'No comment'
+  return inv.comments || inv.location || i18n._('No comment')
+}
+
+export function doneRowTitle(inv: { date?: CalendarDate, hoursAt?: number | null }, now?: Date): string {
+  const date = formatCalendarDate(inv.date, now)
+  if (inv.hoursAt == null) return date
+  return i18n._('{date} at {hours}', { date, hours: formatHours(inv.hoursAt) })
 }
 
 /** What a task page shows in place of the timing on an out-of-service equipment (doc/gui/tasks.md). */
 export function outOfServiceText(equipmentName: string): string {
-  return `${equipmentName} is out of service: this task is no longer due.`
+  return i18n._('{name} is out of service: this task is no longer due.', { name: equipmentName })
+}
+
+export function nextDateLabel(kind: string | undefined): string {
+  return kind === 'expiry' ? i18n._('Expires on') : i18n._('Next by date')
 }
 
 /** What a delete adds to the address of the equipment page it moves to, so that page says "Task deleted." (a full page load loses state). */

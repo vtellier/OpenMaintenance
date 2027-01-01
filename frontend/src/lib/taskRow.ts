@@ -17,13 +17,16 @@ import { formatHours } from '@/lib/format'
  */
 export function triggerText(task: Pick<Task, 'kind' | 'hoursInterval' | 'monthsInterval'>): string {
   if (task.kind === 'expiry') return i18n._('Replace before its expiry date')
-  const hours = task.hoursInterval ? formatHours(task.hoursInterval) : null
-  const months = task.monthsInterval ? task.monthsInterval : null
-  if (hours != null && months != null) {
-    return i18n._('Every {hours} or {count, plural, one {{amount} month} other {{amount} months}}', counted(months, { hours }))
+  const hours = task.hoursInterval
+  const months = task.monthsInterval
+  if (hours && months) {
+    return i18n._(
+      '{count, plural, one {Every {hours} or {amount} month} other {Every {hours} or {amount} months}}',
+      counted(months, { hours: formatHours(hours) }),
+    )
   }
-  if (hours != null) return i18n._('Every {hours}', { hours })
-  if (months != null) return i18n._('{count, plural, one {Every {amount} month} other {Every {amount} months}}', counted(months))
+  if (hours) return i18n._('Every {hours}', { hours: formatHours(hours) })
+  if (months) return i18n._('{count, plural, one {Every {amount} month} other {Every {amount} months}}', counted(months))
   return ''
 }
 

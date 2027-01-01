@@ -55,7 +55,7 @@ import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } f
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, taskBackLabel, wasTaskDeleted } from '@/lib/taskPage'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportCopyLabel, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { timingText } from '@/lib/timingText'
 
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -498,7 +498,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {eq.tracksHours && (
               <div className="hour-meter">
                 <div>
-                  <span className="hour-meter__label"><Trans>Hour meter</Trans></span>
+                  <span className="hour-meter__label"><Trans id="Hour meter">Hour meter</Trans></span>
                   <span className="hour-meter__reading">{hourMeterReadingText(eq, hasReplacement)}</span>
                   {!noReading && <span className={hourMeterReadClassName(eq) || undefined}>{hourMeterReadText(eq)}</span>}
                 </div>
@@ -584,7 +584,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {/* Part 7: Documents. */}
             <section className="equipment-part" id="documents">
               <div className="equipment-part__head">
-                <h2><Trans>Documents</Trans></h2>
+                <h2><Trans id="Documents">Documents</Trans></h2>
                 <label className="button button--secondary">
                   {uploading ? addingDocumentText(uploadProgress) : i18n._('Add a document')}
                   <input type="file" className="visually-hidden" onChange={onUploadChange} disabled={uploading} />
@@ -609,7 +609,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <section className="equipment-part" id="done-before">
               <div className="equipment-part__head">
                 <h2><Trans>Done before</Trans></h2>
-                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}><Trans>Log work</Trans></a>
+                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}><Trans id="Log work">Log work</Trans></a>
               </div>
               {doneRows.length === 0 ? (
                 <p className="page__empty"><Trans>Nothing logged yet.</Trans></p>
@@ -846,20 +846,20 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
 
   return (
     <FormDialog
-      title="Export tasks"
+      title={i18n._('Export tasks')}
       // The export saves nothing: the same selection is passed as the opening
       // and the current values, so closing never asks to leave without saving
       // (doc/gui/tasks.md, "Export dialog": Cancel closes it without copying).
       initialValues={selected}
       values={selected}
-      saveLabel={`Copy (${chosen.length})`}
+      saveLabel={exportCopyLabel(chosen.length)}
       saveDisabled={copying || chosen.length === 0}
       onSave={onCopy}
       onClose={onCancel}
       actionsStart={<span className="export-footer__count">{exportSelectionText(chosen.length)}</span>}
     >
       <div className="export-shortcuts">
-        {exportShortcuts.map(({ shortcut, label }) => (
+        {exportShortcuts().map(({ shortcut, label }) => (
           <button
             key={shortcut}
             type="button"
