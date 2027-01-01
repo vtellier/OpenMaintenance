@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. Only the [report's language](#the-report) existed before. Today the app speaks English by default; with a saved choice it speaks French or Spanish. Dates still read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Most screens are not translated yet.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -30,10 +30,22 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Sign-out persistence** | ✅ Built | Browser keeps its copy after sign-out; sign-in page stays in the same language |
 | **Access control** | ✅ Built | Route requires session cookie, not access token; access tokens cannot reach it; on open instance answers 401; account isolation enforced |
 
+### What shipped in #389
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Dates** | ✅ Built | The locale's order with the month in letters, the year rule, Home's header and the timeline's months; calendar dates are read at UTC |
+| **Numbers, sizes, hours** | ✅ Built | The region's separators, a no-break space before the unit |
+| **Pair `Intl` does not know** | ✅ Built | Numbers and times take the region's main locale, dates the language's usual region |
+| **Ages, time left, due texts** | ✅ Built | Whole messages with plural forms, French and Spanish "many" included |
+| **Sorting** | ✅ Built | Names sort by the language in use |
+| **Report and Markdown export** | ✅ Built | The report keeps its own formats, the export keeps `YYYY-MM-DD` |
+| **Regions** | Partly built | The app applies US, GB, FR, CA, ES and MX; any other region is read as the language's usual one |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Region-based date/number formatting
+- The formats of the other regions
 - Server refusal codes and translated messages
 - Full translation of all screens, modals, messages
 - Settings UI for language and region

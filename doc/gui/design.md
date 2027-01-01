@@ -40,11 +40,19 @@ The printed [report](./report.md) keeps its own words: it is read by someone who
 
 ### Dates and numbers
 
-- **A date reads "24 Apr"**, with its year when it is not this year's: "24 Apr 2027". A date in the next 120 days leaves its year out even across New Year. The order cannot be misread, whatever the reader's country.
+Dates, numbers, file sizes and hours follow the reader's language and region ([localisation.md](../localisation.md#formats)). With no saved choice, the app is in English with the formats of the United States. The other specs write their examples in English, and some write a date "24 Apr": the app writes it in the order of the locale.
+
+- **A date** reads "Apr 24" in the United States, "24 Apr" in the United Kingdom, "24 avr." in French and "24 abr" in Spanish. The month is always in letters, so the date cannot be misread, whatever the reader's country.
+- **Its year** shows when it is not this year's: "Apr 24, 2027". A date in the next 120 days leaves its year out even across New Year. The **Dates** button of [History](./history.md) always shows it.
+- **Home's header** names the day, and the month in full: "Thursday, December 24". The [timeline](./dashboard.md#coming-up) names its months short: "Dec", "janv.".
+- **A calendar date** is never moved by a timezone ([data-model.md](../data-model.md#calendar-dates-and-timestamps)).
 - **Time that has passed or is left** is in days up to 60 days, then in months: "12 days ago", "5 months ago". How late a task is stays in days.
-- **Numbers** follow the browser's format, as before: "1,500 h".
-- **The Markdown export** keeps `YYYY-MM-DD`: it is pasted elsewhere.
-- **Planned** (#385): dates and numbers will follow the reader's language and region, "Apr 24" in the United States, the month still in letters ([localisation.md](../localisation.md)).
+- **Ages, time left and due texts** are whole sentences with their plural forms, never joined from pieces: "1 day late", "15 days late".
+- **Numbers** take the region's separators: "12,500", "12 500" or "12.500".
+- **Hours and file sizes** keep a no-break space before their unit: "1,500 h", "4.7 MB". French writes sizes in "o", "Ko", "Mo" and "Go".
+- **Lists of names** are sorted by the rules of the language in use.
+- **The Markdown export** keeps `YYYY-MM-DD`: it is pasted elsewhere. Its hours follow the region.
+- **The printed [report](./report.md)** follows the report's own language, never the region.
 
 ## Look
 
