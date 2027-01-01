@@ -49,6 +49,12 @@ export function changeLanguage(language: Language): void {
 }
 
 /**
+ * Public pages that do not require authentication.
+ * These pages should not trigger a session request to avoid 401 errors.
+ */
+const PUBLIC_PATHNAMES = new Set(['/sign-in', '/set-password', '/invite'])
+
+/**
  * Slice 3 of #390: Activate the effective locale after account locale is known.
  * 
  * This function:
@@ -57,6 +63,7 @@ export function changeLanguage(language: Language): void {
  * - Returns the locale to use (either first paint locale or account locale if switched)
  * 
  * The switch happens at most once per page load.
+ * Only called for authenticated pages (not public pages like /sign-in, /set-password, /invite).
  */
 async function activateLocaleWithAccount(): Promise<{ locale: DetectedLocale, switched: boolean }> {
   // Start with first paint locale (browser saved choice)
@@ -117,11 +124,13 @@ async function main(): Promise<void> {
   // Set the html lang attribute from the first paint
   document.documentElement.lang = firstPaintLocale.language
 
-  // Now check if we need to switch to account locale
-  const { switched } = await activateLocaleWithAccount()
-  
-  // If we switched, the locale is already activated and html lang is updated
-  // If not, we keep the first paint locale
+  // Get the pathname to check if it's a public page
+  const pathname = new URL(window.location.href).pathname
+
+  // Only check for account locale on non-public pages to avoid 401 on /sign-in, /set-password, /invite
+  if (!PUBLIC_PATHNAMES.has(pathname)) {
+    await activateLocaleWithAccount()
+  }
 
   const page = await routeToPage(window.location.pathname)
   document.title = page.title
