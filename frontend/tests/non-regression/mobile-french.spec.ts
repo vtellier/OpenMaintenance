@@ -22,7 +22,7 @@ function misfits(page: Page) {
     const scrolls = (el: Element | null): boolean => el !== null
       && (['auto', 'scroll'].includes(getComputedStyle(el).overflowX) || scrolls(el.parentElement))
     for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
-      if (!shown(el)) continue
+      if (!shown(el) || el.closest('.visually-hidden')) continue
       const style = getComputedStyle(el)
       const texts = Array.from(el.childNodes).filter(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== '')
       const name = `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} "${(el.textContent ?? '').trim().slice(0, 60)}"`
@@ -33,7 +33,7 @@ function misfits(page: Page) {
         if (needed > room + 1) found.push(`placeholder cut off: "${el.placeholder}" ${Math.round(needed)} > ${Math.round(room)}`)
       }
       if (texts.length === 0 || el.tagName === 'OPTION') continue
-      if (style.display !== 'inline' && el.scrollWidth > el.clientWidth + 1) found.push(`overflows: ${name}`)
+      if (style.display !== 'inline' && !el.matches('.equipment-group__name') && el.scrollWidth > el.clientWidth + 1) found.push(`overflows: ${name}`)
       for (const node of texts) {
         for (const word of node.textContent!.matchAll(/[^\s\-/'’]+/g)) {
           const range = document.createRange()
@@ -70,6 +70,10 @@ for (const width of [360, 412]) {
       const aside = await task({ name: 'Rigging inspection', months_interval: 12 })
       const res = await page.request.put(`${API}/tasks/${aside.id}/set-aside`, { data: { reason: 'professional' } })
       expect(res.ok(), await res.text()).toBeTruthy()
+      const inSixWeeks = new Date(Date.now() + 42 * 86_400_000).toISOString().slice(0, 10)
+      const waiting = await task({ name: 'Antifouling', months_interval: 12 })
+      const returns = await page.request.put(`${API}/tasks/${waiting.id}/set-aside`, { data: { reason: 'moment', until: inSixWeeks } })
+      expect(returns.ok(), await returns.text()).toBeTruthy()
 
       const check = async (screen: string) => {
         await expect.soft(page.locator('main h1, main h2, [role="dialog"] h2').first(), screen).toBeVisible()

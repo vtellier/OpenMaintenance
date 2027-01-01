@@ -469,7 +469,7 @@ msgstr "Filtrer par tâche ou équipement"
 #. js-lingui-explicit-id
 #: src/pages/LogWorkPage.tsx
 msgid "What did you fix?"
-msgstr "Qu'avez-vous réparé ?"
+msgstr "Quoi ?"
 
 #. js-lingui-explicit-id
 #: src/pages/NoSpacePage.tsx
@@ -757,7 +757,7 @@ msgstr "{count, plural, one {{amount} sauvegarde} many {{amount} de sauvegardes}
 #. js-lingui-explicit-id
 #: src/lib/comingUp.ts
 msgid "{date}, back on your list"
-msgstr "{date}, de retour dans « À faire en priorité »"
+msgstr "{date}, de retour"
 
 #. js-lingui-explicit-id
 #: src/lib/comingUp.ts

@@ -4635,7 +4635,6 @@ div.doc-row__open {
 }
 
 @media (max-width: 640px) {
-  .log-work__one-off,
   .log-work__pair {
     grid-template-columns: minmax(0, 1fr);
   }
