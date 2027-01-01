@@ -68,6 +68,7 @@ test('/ opens the last space used on this device, or the first one listed', asyn
   expect(await page.evaluate(() => localStorage.getItem('openmaintenance.lastSpace'))).toBe(alpha)
 
   await page.goto(`/s/${beta}/history`)
+  await expect(page.getByRole('heading', { name: 'History', level: 1 })).toBeVisible()
   await page.goto('/')
   await expect(page).toHaveURL(`/s/${beta}/`)
 
