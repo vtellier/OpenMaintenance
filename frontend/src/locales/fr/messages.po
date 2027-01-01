@@ -175,13 +175,116 @@ msgstr "Utilisez HTTPS : votre mot de passe traverserait le réseau sans chiffre
 
 #. js-lingui-explicit-id
 #: src/lib/accountFailure.ts
+#: src/lib/updateCheck.ts
 msgid "⚠ Could not reach the OpenMaintenance server."
 msgstr "⚠ Impossible de contacter le serveur OpenMaintenance."
 
 #. js-lingui-explicit-id
 #: src/lib/accountFailure.ts
+#: src/lib/updateCheck.ts
 msgid "You are signed out. Sign in in another tab, then save again."
 msgstr "Vous êtes déconnecté. Connectez-vous dans un autre onglet, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read"
+msgstr "Lecture"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read and change"
+msgstr "Lecture et modification"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read, change and delete"
+msgstr "Lecture, modification et suppression"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "No end date"
+msgstr "Pas de date de fin"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Ended {date}"
+msgstr "Terminé le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Ends {date}"
+msgstr "Se termine le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "No space left"
+msgstr "Aucun espace restant"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Never used"
+msgstr "Jamais utilisé"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Last used {date}"
+msgstr "Dernière utilisation le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "{end} · {lastUse}"
+msgstr "{end} · {lastUse}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Could not revoke the token. Try again."
+msgstr "Impossible de révoquer le jeton. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "30 days"
+msgstr "30 jours"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "90 days"
+msgstr "90 jours"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "1 year"
+msgstr "1 an"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+#: src/lib/durationText.ts
+msgid "Never"
+msgstr "Jamais"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Could not create the token. Try again."
+msgstr "Impossible de créer le jeton. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Enabled"
+msgstr "Activé"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Disabled"
+msgstr "Désactivé"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Unlimited"
+msgstr "Illimité"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "{count, plural, one {{amount} backup} other {{amount} backups}}"
+msgstr "{count, plural, one {{amount} sauvegarde} many {{amount} de sauvegardes} other {{amount} sauvegardes}}"
 
 #. js-lingui-explicit-id
 #: src/lib/dueText.ts
@@ -520,11 +623,6 @@ msgstr "{count, plural, one {{reading}, relevé il y a {amount} mois. S'il n'a p
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid "Never"
-msgstr "Jamais"
-
-#. js-lingui-explicit-id
-#: src/lib/durationText.ts
 msgid "Last seen today"
 msgstr "Dernière visite aujourd'hui"
 
@@ -699,6 +797,151 @@ msgid "no hour meter reading"
 msgstr "pas de relevé du compteur d'heures"
 
 #. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Created {date}"
+msgstr "Créé le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin · second factor (you)"
+msgstr "{username} · administrateur · deuxième facteur (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin (you)"
+msgstr "{username} · administrateur (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · second factor (you)"
+msgstr "{username} · deuxième facteur (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} (you)"
+msgstr "{username} (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin · second factor"
+msgstr "{username} · administrateur · deuxième facteur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin"
+msgstr "{username} · administrateur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · second factor"
+msgstr "{username} · deuxième facteur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Make {username} an admin? An admin manages every account, invites people and sees the backups."
+msgstr "Faire de {username} un administrateur ? Un administrateur gère tous les comptes, invite des personnes et voit les sauvegardes."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "This signs {username} out everywhere, and the current password stops working. You will get a link to send to {username}."
+msgstr "Cela déconnecte {username} partout, et le mot de passe actuel ne fonctionne plus. Vous recevrez un lien à envoyer à {username}."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove {username}? The account is signed out everywhere and can no longer sign in. The data stays."
+msgstr "Supprimer {username} ? Le compte est déconnecté partout et ne peut plus se connecter. Les données sont conservées."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Make admin"
+msgstr "Faire administrateur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove admin"
+msgstr "Retirer administrateur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Reset password"
+msgstr "Réinitialiser le mot de passe"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove"
+msgstr "Supprimer"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove account"
+msgstr "Supprimer le compte"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "by a removed account"
+msgstr "par un compte supprimé"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "by {username}"
+msgstr "par {username}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "created {date}"
+msgstr "créé le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "The instance needs at least one admin."
+msgstr "L'instance a besoin d'au moins un administrateur."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Only an admin can do this."
+msgstr "Seul un administrateur peut faire cela."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not change the account. Try again."
+msgstr "Impossible de modifier le compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "This account no longer exists."
+msgstr "Ce compte n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not reset the password. Try again."
+msgstr "Impossible de réinitialiser le mot de passe. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not remove the account. Try again."
+msgstr "Impossible de supprimer le compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page."
+msgstr "Valable 7 jours, une seule fois. Quiconque a ce lien peut créer un compte. Il ne rejoint aucun espace : pour partager un espace, invitez depuis la page de l'espace."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not create the invite. Try again."
+msgstr "Impossible de créer l'invitation. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not cancel the invite. Try again."
+msgstr "Impossible d'annuler l'invitation. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "This invite no longer exists."
+msgstr "Cette invitation n'existe plus."
+
+#. js-lingui-explicit-id
 #: src/lib/inviteForm.ts
 msgid "This invite has expired or was already used. Ask the person who sent it for a new one."
 msgstr "Cette invitation a expiré ou a déjà été utilisée. Demandez une nouvelle invitation à la personne qui vous l'a envoyée."
@@ -799,6 +1042,97 @@ msgid "Could not load your account. Try again."
 msgstr "Impossible de charger votre compte. Réessayez."
 
 #. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
+msgstr "Code incorrect. Vérifiez que l'application affiche OpenMaintenance et que l'horloge de votre téléphone est à l'heure."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Off"
+msgstr "Désactivé"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "On · no recovery codes left"
+msgstr "Activé · aucun code de récupération restant"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {On · {amount} recovery code left} other {On · {amount} recovery codes left}}"
+msgstr "{count, plural, one {Activé · {amount} code de récupération restant} many {Activé · {amount} de codes de récupération restants} other {Activé · {amount} codes de récupération restants}}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{instance} recovery codes for {username}"
+msgstr "Codes de récupération de {instance} pour {username}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "The second factor is on."
+msgstr "Le deuxième facteur est activé."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Your other devices are signed out."
+msgstr "Vos autres appareils sont déconnectés."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Copied the codes to the clipboard."
+msgstr "Codes copiés dans le presse-papiers."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Clipboard unavailable — downloaded {filename}"
+msgstr "Presse-papiers indisponible — {filename} téléchargé"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not start the setup. Try again."
+msgstr "Impossible de démarrer la configuration. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+#: src/lib/signIn.ts
+msgid "Could not check the code. Try again."
+msgstr "Impossible de vérifier le code. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "The setup expired. Start again."
+msgstr "La configuration a expiré. Recommencez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not make new codes. Try again."
+msgstr "Impossible de créer de nouveaux codes. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not turn it off. Try again."
+msgstr "Impossible de le désactiver. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Second factor turned off."
+msgstr "Deuxième facteur désactivé."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "No recovery codes left. Make new ones before you run out."
+msgstr "Aucun code de récupération restant. Créez-en de nouveaux avant de ne plus en avoir."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {{amount} recovery code left. Make new ones before you run out.} other {{amount} recovery codes left. Make new ones before you run out.}}"
+msgstr "{count, plural, one {{amount} code de récupération restant. Créez-en de nouveaux avant de ne plus en avoir.} many {{amount} de codes de récupération restants. Créez-en de nouveaux avant de ne plus en avoir.} other {{amount} codes de récupération restants. Créez-en de nouveaux avant de ne plus en avoir.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {{amount} recovery code left.} other {{amount} recovery codes left.}}"
+msgstr "{count, plural, one {{amount} code de récupération restant.} many {{amount} de codes de récupération restants.} other {{amount} codes de récupération restants.}}"
+
+#. js-lingui-explicit-id
 #: src/lib/signIn.ts
 msgid "Could not sign in. Try again."
 msgstr "Impossible de se connecter. Réessayez."
@@ -812,11 +1146,6 @@ msgstr "Nom d'utilisateur ou mot de passe incorrect."
 #: src/lib/signIn.ts
 msgid "The code step expired. Sign in again."
 msgstr "L'étape du code a expiré. Connectez-vous à nouveau."
-
-#. js-lingui-explicit-id
-#: src/lib/signIn.ts
-msgid "Could not check the code. Try again."
-msgstr "Impossible de vérifier le code. Réessayez."
 
 #. js-lingui-explicit-id
 #: src/lib/signIn.ts
@@ -847,6 +1176,31 @@ msgstr "Il peut être en retard : l'application ne sait pas quand il a été fai
 #: src/lib/timingText.ts
 msgid "It may be overdue: the app doesn't know the hour meter's reading."
 msgstr "Il peut être en retard : l'application ne connaît pas le relevé du compteur d'heures."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ Could not reach GitHub. Is the server offline?"
+msgstr "⚠ Impossible de contacter GitHub. Le serveur est-il hors ligne ?"
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ GitHub's rate limit is reached. Try again later."
+msgstr "⚠ La limite de débit de GitHub est atteinte. Réessayez plus tard."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ GitHub sent an unexpected response. Try again later."
+msgstr "⚠ GitHub a envoyé une réponse inattendue. Réessayez plus tard."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "Already checked less than a minute ago."
+msgstr "Déjà vérifié il y a moins d'une minute."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "Checked just now."
+msgstr "Vérifié à l'instant."
 
 #. js-lingui-explicit-id
 #. placeholder {0}: path

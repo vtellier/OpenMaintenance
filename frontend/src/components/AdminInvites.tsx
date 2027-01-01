@@ -18,7 +18,7 @@ export function AdminInvites() {
     <InvitesPanel
       source={source}
       heading={<h3 className="settings-subsection__title">Invites</h3>}
-      note={adminInviteNote}
+      note={adminInviteNote()}
       className="settings-subsection"
     />
   )

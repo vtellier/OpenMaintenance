@@ -20,7 +20,7 @@ export function BackupPanel() {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
-      let summary = unknownBackupSummary
+      let summary = unknownBackupSummary()
       try {
         summary = backupSummaryOf(await systemApi.getBackupStatus({ signal }))
       } catch {

@@ -189,7 +189,7 @@ function ConnectDialog({ username, spaces, onCreated, onClose }: ConnectDialogPr
       </div>
       <fieldset className="form-field form-field--choices agents__choices">
         <legend className="form-field__label">Access</legend>
-        {Object.entries(levelLabels).map(([level, label]) => (
+        {Object.entries(levelLabels()).map(([level, label]) => (
           <label key={level} className="form-field__checkbox-label">
             <input type="radio" name="level" checked={form.level === level} onChange={() => set({ level: level as AgentForm['level'] })} /> {label}
           </label>
@@ -207,7 +207,7 @@ function ConnectDialog({ username, spaces, onCreated, onClose }: ConnectDialogPr
       <div className="form-field">
         <label className="form-field__label" htmlFor={lifetimeId}>Ends after</label>
         <select id={lifetimeId} value={form.lifetime} onChange={e => set({ lifetime: e.target.value as Lifetime })}>
-          {lifetimeLabels.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+          {lifetimeLabels().map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
         </select>
       </div>
       {/* For the password manager: the field below is this account's, and the name above is not its username. */}

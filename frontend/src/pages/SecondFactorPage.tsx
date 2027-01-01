@@ -283,7 +283,7 @@ function TurnOnFlow(props: {
   }
   return (
     <div className="form-page">
-      <p className="page__hint"><strong>{turnedOnMessage}</strong> {otherDevicesOutMessage}</p>
+      <p className="page__hint"><strong>{turnedOnMessage()}</strong> {otherDevicesOutMessage()}</p>
       {error && <div className="flash flash--error" role="alert">{error}</div>}
       <RecoveryCodesGrid codes={codes} onCopy={props.onCopy} onDownload={props.onDownload} />
       <div className="form__actions">

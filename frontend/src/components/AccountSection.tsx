@@ -43,7 +43,7 @@ export function AccountSection({ view }: { view: AccountView | null }) {
     <section className="settings-section">
       <h2 className="settings-section__title">Account</h2>
       {changed && <div className="flash flash--success" role="status">{passwordChangedMessage()}</div>}
-      {turnedOff && <div className="flash flash--success" role="status">{turnedOffMessage}</div>}
+      {turnedOff && <div className="flash flash--success" role="status">{turnedOffMessage()}</div>}
       {line && (
         <>
           <p className="settings-about__line">Signed in as <strong>{line.username}</strong>{line.role}</p>

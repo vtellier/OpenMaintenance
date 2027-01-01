@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { AccessToken } from '@generated/api/models/AccessToken'
 import type { AccessTokenLevel } from '@generated/api/models/AccessTokenLevel'
 import type { CreateAccessTokenRequest } from '@generated/api/models/CreateAccessTokenRequest'
@@ -14,10 +15,12 @@ import { formatTimestampDate } from '@/lib/timestamp'
 // The page only renders.
 
 /** What each level is called, from the narrowest. */
-export const levelLabels: Record<AccessTokenLevel, string> = {
-  read: 'Read',
-  change: 'Read and change',
-  delete: 'Read, change and delete',
+export function levelLabels(): Record<AccessTokenLevel, string> {
+  return {
+    read: i18n._('Read'),
+    change: i18n._('Read and change'),
+    delete: i18n._('Read, change and delete'),
+  }
 }
 
 /** One token of the list, as it is shown. */
@@ -32,17 +35,26 @@ export interface TokenRow {
 }
 
 export function tokenRowOf(token: AccessToken, now: Date = new Date()): TokenRow {
-  let end = 'No end date'
-  if (token.expiresAt !== null) end = (token.ended ? 'Ended ' : 'Ends ') + formatTimestampDate(token.expiresAt, now)
+  let end = i18n._('No end date')
+  if (token.expiresAt !== null) {
+    const date = formatTimestampDate(token.expiresAt, now)
+    end = token.ended ? i18n._('Ended {date}', { date }) : i18n._('Ends {date}', { date })
+  }
   return {
     id: token.id,
     name: token.name,
     ended: token.ended,
-    access: levelLabels[token.level],
-    spaces: token.spaces.length === 0 ? 'No space left' : spacesByName(token.spaces).map(s => s.name).join(', '),
+    access: levelLabels()[token.level],
+    spaces: token.spaces.length === 0 ? i18n._('No space left') : spacesByName(token.spaces).map(s => s.name).join(', '),
     end,
-    lastUse: token.lastUsedOn === null ? 'Never used' : 'Last used ' + formatCalendarDate(token.lastUsedOn, now),
+    lastUse: token.lastUsedOn === null
+      ? i18n._('Never used')
+      : i18n._('Last used {date}', { date: formatCalendarDate(token.lastUsedOn, now) }),
   }
+}
+
+export function tokenEndLine(row: TokenRow): string {
+  return i18n._('{end} · {lastUse}', { end: row.end, lastUse: row.lastUse })
 }
 
 /** A space a token can be given. */
@@ -94,7 +106,7 @@ export async function revokeToken(id: number, api: TokenRevoker): Promise<string
     await api.deleteAccessToken({ id })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not revoke the token. Try again.' })
+    const failure = await failureOf(err, { fallback: i18n._('Could not revoke the token. Try again.') })
     return failure.status === 404 ? null : failure.message
   }
 }
@@ -103,12 +115,14 @@ export async function revokeToken(id: number, api: TokenRevoker): Promise<string
 
 export type Lifetime = '30d' | '90d' | '1y' | 'none'
 
-export const lifetimeLabels: ReadonlyArray<{ value: Lifetime, label: string }> = [
-  { value: '30d', label: '30 days' },
-  { value: '90d', label: '90 days' },
-  { value: '1y', label: '1 year' },
-  { value: 'none', label: 'Never' },
-]
+export function lifetimeLabels(): ReadonlyArray<{ value: Lifetime, label: string }> {
+  return [
+    { value: '30d', label: i18n._('30 days') },
+    { value: '90d', label: i18n._('90 days') },
+    { value: '1y', label: i18n._('1 year') },
+    { value: 'none', label: i18n._('Never') },
+  ]
+}
 
 export interface AgentForm {
   name: string
@@ -146,7 +160,7 @@ export async function createToken(form: AgentForm, api: TokenCreator): Promise<C
     return { kind: 'created', token, row: tokenRowOf(made) }
   } catch (err: unknown) {
     // The server's own reason, a refused plain-HTTP request included.
-    const { message, code } = await failureOf(err, { fallback: 'Could not create the token. Try again.' })
+    const { message, code } = await failureOf(err, { fallback: i18n._('Could not create the token. Try again.') })
     return { kind: 'failed', message, clearPassword: code === 'wrong_current_password' }
   }
 }

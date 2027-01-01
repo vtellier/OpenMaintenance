@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import type { AccessToken } from '@generated/api/models/AccessToken'
 import { ResponseError } from '@generated/api/runtime'
-import { canCreateToken, createToken, emptyAgentForm, loadAgents, revokeToken, serverAddressOf, tokenRowOf, toggleSpace, unreachableOnline } from '@/lib/agentTokens'
+import { canCreateToken, createToken, emptyAgentForm, lifetimeLabels, loadAgents, revokeToken, serverAddressOf, tokenEndLine, tokenRowOf, toggleSpace, unreachableOnline } from '@/lib/agentTokens'
 import type { AgentsApis } from '@/lib/agentTokens'
 
 const answer = (status: number, body: unknown = { error: 'reason' }, headers: Record<string, string> = {}) =>
@@ -38,6 +41,10 @@ describe('tokenRowOf', () => {
     expect(row.end).toBe('No end date')
     expect(row.lastUse).toBe('Never used')
     expect(row.spaces).toBe('No space left')
+  })
+
+  it('joins the end and the last use into one line', () => {
+    expect(tokenEndLine(tokenRowOf(token, now))).toBe('Ends Mar 24 · Last used Dec 26')
   })
 })
 
@@ -158,5 +165,33 @@ describe('the server address', () => {
     for (const host of [
       'maintenance.example.com', 'boat.tailnet.ts.net', 'fd-boats.example.org', '8.8.8.8', '172.32.0.1', '100.128.0.1', '[2001:db8::1]',
     ]) expect([host, reach('https://' + host)]).toEqual([host, false])
+  })
+})
+
+describe('the agent token messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('names each level in French', () => {
+    expect(tokenRowOf({ ...token, level: 'read' }, now).access).toBe('Lecture')
+    expect(tokenRowOf({ ...token, level: 'change' }, now).access).toBe('Lecture et modification')
+    expect(tokenRowOf({ ...token, level: 'delete' }, now).access).toBe('Lecture, modification et suppression')
+  })
+
+  it('says the missing end, use and space in French', () => {
+    const row = tokenRowOf({ ...token, expiresAt: null, lastUsedOn: null, spaces: [] }, now)
+    expect(row.end).toBe('Pas de date de fin')
+    expect(row.lastUse).toBe('Jamais utilisé')
+    expect(row.spaces).toBe('Aucun espace restant')
+    expect(tokenEndLine(row)).toBe('Pas de date de fin · Jamais utilisé')
+  })
+
+  it('names the lifetimes in French', () => {
+    expect(lifetimeLabels().map(l => l.label)).toEqual(['30 jours', '90 jours', '1 an', 'Jamais'])
   })
 })

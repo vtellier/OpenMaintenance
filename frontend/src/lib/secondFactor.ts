@@ -1,15 +1,15 @@
+import { i18n } from '@lingui/core'
 import type { SecondFactorSetupResponse } from '@generated/api/models/SecondFactorSetupResponse'
 import type { SecondFactorSetupRequest } from '@generated/api/models/SecondFactorSetupRequest'
 import type { SecondFactorConfirmRequest } from '@generated/api/models/SecondFactorConfirmRequest'
 import type { SecondFactorDisableRequest } from '@generated/api/models/SecondFactorDisableRequest'
 import type { RecoveryCodesResponse } from '@generated/api/models/RecoveryCodesResponse'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
+import { counted } from '@/lib/durationText'
 import type { AccountView } from '@/lib/passwordForm'
 
 // The second factor's turn-on and its recovery codes (doc/gui/settings.md,
 // "Second factor page"; the rules are in doc/accounts.md).
-
-const httpsMessage = httpsRefusedMessage()
 
 /** The `code` the backend gives a wrong code with. */
 const wrongCodeCode = 'wrong_code'
@@ -18,15 +18,17 @@ const wrongCodeCode = 'wrong_code'
 const wrongPasswordCode = 'wrong_current_password'
 
 /** What a wrong code says, turning the second factor on as turning it off. */
-const wrongCodeMessage = "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
+function wrongCodeMessage(): string {
+  return i18n._("Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right.")
+}
 
 /** The status line of Settings → Account: Off, or On with the codes left. */
 export function secondFactorLine(view: Extract<AccountView, { kind: 'signed-in' }>): { text: string, warning: boolean } {
-  if (!view.secondFactor) return { text: 'Off', warning: false }
+  if (!view.secondFactor) return { text: i18n._('Off'), warning: false }
   const left = view.recoveryCodesLeft
-  if (left === null || left === 0) return { text: 'On · no recovery codes left', warning: true }
+  if (left === null || left === 0) return { text: i18n._('On · no recovery codes left'), warning: true }
   return {
-    text: 'On · ' + left + (left === 1 ? ' recovery code left' : ' recovery codes left'),
+    text: i18n._('{count, plural, one {On · {amount} recovery code left} other {On · {amount} recovery codes left}}', counted(left)),
     warning: left <= 3,
   }
 }
@@ -43,12 +45,17 @@ export function recoveryCodesText(codes: string[]): string {
 
 /** What Download saves: a line naming the instance and the account, then the codes. */
 export function recoveryCodesFile(codes: string[], instance: string, username: string): string {
-  return instance + ' recovery codes for ' + username + '\n' + recoveryCodesText(codes)
+  return i18n._('{instance} recovery codes for {username}', { instance, username }) + '\n' + recoveryCodesText(codes)
 }
 
 /** The lines of the step that shows the codes once. */
-export const turnedOnMessage = 'The second factor is on.'
-export const otherDevicesOutMessage = 'Your other devices are signed out.'
+export function turnedOnMessage(): string {
+  return i18n._('The second factor is on.')
+}
+
+export function otherDevicesOutMessage(): string {
+  return i18n._('Your other devices are signed out.')
+}
 
 /** The file the recovery codes download as. */
 export const recoveryCodesFilename = 'openmaintenance-recovery-codes.txt'
@@ -72,10 +79,10 @@ export async function copyRecoveryCodes(
   try {
     if (!outlets.writeText) throw new Error('No clipboard')
     await outlets.writeText(recoveryCodesText(codes))
-    return 'Copied the codes to the clipboard.'
+    return i18n._('Copied the codes to the clipboard.')
   } catch {
     outlets.download(recoveryCodesFilename, file)
-    return 'Clipboard unavailable — downloaded ' + recoveryCodesFilename
+    return i18n._('Clipboard unavailable — downloaded {filename}', { filename: recoveryCodesFilename })
   }
 }
 
@@ -99,7 +106,7 @@ export async function startSetup(currentPassword: string, api: SecondFactorSetup
     const setup = await api.setupSecondFactor({ secondFactorSetupRequest: { currentPassword } })
     return { kind: 'setup', setup }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not start the setup. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: i18n._('Could not start the setup. Try again.'), https: httpsRefusedMessage() })
     return { kind: 'failed', message: failure.message, clearPassword: failure.code === wrongPasswordCode }
   }
 }
@@ -120,13 +127,13 @@ export async function confirmSetup(code: string, api: SecondFactorConfirmer): Pr
     return { kind: 'on', codes: answer.recoveryCodes }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
-      fallback: 'Could not check the code. Try again.',
-      byStatus: { 404: 'The setup expired. Start again.' },
+      fallback: i18n._('Could not check the code. Try again.'),
+      byStatus: { 404: i18n._('The setup expired. Start again.') },
     })
     if (failure.code === wrongCodeCode) {
       return {
         kind: 'failed',
-        message: wrongCodeMessage,
+        message: wrongCodeMessage(),
         clearCode: true,
         restart: false,
       }
@@ -150,7 +157,7 @@ export async function makeRecoveryCodes(currentPassword: string, api: RecoveryCo
     const answer = await api.regenerateSecondFactorRecoveryCodes({ secondFactorSetupRequest: { currentPassword } })
     return { kind: 'codes', codes: answer.recoveryCodes }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not make new codes. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: i18n._('Could not make new codes. Try again.'), https: httpsRefusedMessage() })
     return { kind: 'failed', message: failure.message, clearPassword: failure.code === wrongPasswordCode }
   }
 }
@@ -174,11 +181,11 @@ export async function disableSecondFactor(currentPassword: string, code: string,
     await api.disableSecondFactor({ secondFactorDisableRequest: { currentPassword, code } })
     return { kind: 'off' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not turn it off. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: i18n._('Could not turn it off. Try again.'), https: httpsRefusedMessage() })
     const wrongCode = failure.code === wrongCodeCode
     return {
       kind: 'failed',
-      message: wrongCode ? wrongCodeMessage : failure.message,
+      message: wrongCode ? wrongCodeMessage() : failure.message,
       clearCode: wrongCode,
       clearPassword: failure.code === wrongPasswordCode,
     }
@@ -193,4 +200,13 @@ export function secondFactorOffNotice(search: string): boolean {
   return new URLSearchParams(search).get('second-factor') === 'off'
 }
 
-export const turnedOffMessage = 'Second factor turned off.'
+export function turnedOffMessage(): string {
+  return i18n._('Second factor turned off.')
+}
+
+export function recoveryCodesLeftText(left: number | null): string {
+  if (left === null || left === 0) return i18n._('No recovery codes left. Make new ones before you run out.')
+  return left <= 3
+    ? i18n._('{count, plural, one {{amount} recovery code left. Make new ones before you run out.} other {{amount} recovery codes left. Make new ones before you run out.}}', counted(left))
+    : i18n._('{count, plural, one {{amount} recovery code left.} other {{amount} recovery codes left.}}', counted(left))
+}

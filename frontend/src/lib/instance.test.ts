@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { AccountFromJSON } from '@generated/api/models/Account'
 import { InviteFromJSON } from '@generated/api/models/Invite'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  accountActionInfo, accountActions, adminInviteNote, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
+  accountActionInfoOf, accountActions, accountNameText, adminInviteNote, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
   lastSeenText, lastAdminMessage, makeAdminText, removeAccount, removeText, resetPassword, resetPasswordText, setAdmin, setPasswordLink,
 } from '@/lib/instance'
 
@@ -58,40 +61,42 @@ describe('accountRowOf', () => {
 
   it('reads a member who has never signed in', () => {
     expect(accountRowOf(AccountFromJSON({ ...json, password_set: false }), 'alice', now)).toEqual({
-      username: 'bob', admin: false, roleSuffix: '', you: false, createdAt: 'Created Jun 1', lastSeen: 'Never', passwordNotChosen: true,
+      username: 'bob', admin: false, secondFactor: false, you: false, createdAt: 'Created Jun 1', lastSeen: 'Never', passwordNotChosen: true,
     })
   })
 
   it('marks an admin, and the account of the one who is signed in (in any case)', () => {
     const row = accountRowOf(AccountFromJSON({ ...json, username: 'alice', admin: true, last_seen_at: daysAgo(0, 8).toISOString() }), 'Alice', now)
-    expect(row).toMatchObject({ username: 'alice', admin: true, roleSuffix: ' · admin', you: true, lastSeen: 'Last seen today', passwordNotChosen: false })
+    expect(row).toMatchObject({ username: 'alice', admin: true, you: true, lastSeen: 'Last seen today', passwordNotChosen: false })
+    expect(accountNameText(row)).toBe('alice · admin (you)')
   })
 
   it('says when the account asks a sign-in code, after the admin mark', () => {
-    expect(accountRowOf(AccountFromJSON({ ...json, second_factor: true }), 'alice', now).roleSuffix).toBe(' · second factor')
-    expect(accountRowOf(AccountFromJSON({ ...json, admin: true, second_factor: true }), 'alice', now).roleSuffix).toBe(' · admin · second factor')
+    expect(accountNameText(accountRowOf(AccountFromJSON({ ...json, second_factor: true }), 'alice', now))).toBe('bob · second factor')
+    expect(accountNameText(accountRowOf(AccountFromJSON({ ...json, admin: true, second_factor: true }), 'alice', now))).toBe('bob · admin · second factor')
+    expect(accountNameText(accountRowOf(AccountFromJSON(json), 'bob', now))).toBe('bob (you)')
   })
 })
 
-describe('accountActionInfo', () => {
+describe('accountActionInfoOf', () => {
   it('asks before every action but Remove admin, and only Remove is in the danger style', () => {
-    expect(accountActionInfo['remove-admin'].needsConfirmation).toBe(false)
-    for (const a of ['make-admin', 'reset-password', 'remove'] as const) expect(accountActionInfo[a].needsConfirmation).toBe(true)
-    expect(Object.entries(accountActionInfo).filter(([, i]) => i.danger).map(([a]) => a)).toEqual(['remove'])
+    expect(accountActionInfoOf('remove-admin').needsConfirmation).toBe(false)
+    for (const a of ['make-admin', 'reset-password', 'remove'] as const) expect(accountActionInfoOf(a).needsConfirmation).toBe(true)
+    expect((['make-admin', 'remove-admin', 'reset-password', 'remove'] as const).filter(a => accountActionInfoOf(a).danger)).toEqual(['remove'])
   })
 
   it('names each action and says what it does to the account', () => {
-    expect(accountActionInfo['make-admin']).toMatchObject({ label: 'Make admin', title: 'Make admin', confirmLabel: 'Make admin' })
-    expect(accountActionInfo['reset-password']).toMatchObject({ label: 'Reset password', title: 'Reset password', confirmLabel: 'Reset password' })
-    expect(accountActionInfo.remove).toMatchObject({ label: 'Remove', title: 'Remove account', confirmLabel: 'Remove' })
-    expect(accountActionInfo['remove-admin'].label).toBe('Remove admin')
-    expect(accountActionInfo.remove.text('alice')).toBe(removeText('alice'))
+    expect(accountActionInfoOf('make-admin')).toMatchObject({ label: 'Make admin', title: 'Make admin', confirmLabel: 'Make admin' })
+    expect(accountActionInfoOf('reset-password')).toMatchObject({ label: 'Reset password', title: 'Reset password', confirmLabel: 'Reset password' })
+    expect(accountActionInfoOf('remove')).toMatchObject({ label: 'Remove', title: 'Remove account', confirmLabel: 'Remove' })
+    expect(accountActionInfoOf('remove-admin').label).toBe('Remove admin')
+    expect(accountActionInfoOf('remove').text('alice')).toBe(removeText('alice'))
   })
 })
 
 describe('accountActions', () => {
   const row = (admin: boolean, you = false) => ({
-    username: 'bob', admin, roleSuffix: admin ? ' · admin' : '', you, createdAt: 'Created 1 Jun', lastSeen: 'Never', passwordNotChosen: false,
+    username: 'bob', admin, secondFactor: false, you, createdAt: 'Created 1 Jun', lastSeen: 'Never', passwordNotChosen: false,
   })
 
   it('offers a member Make admin, Reset password and Remove', () => {
@@ -170,8 +175,8 @@ describe('setAdmin', () => {
   })
 
   it('says the instance needs an admin on a 409', async () => {
-    expect(await setAdmin('bob', true, api(answer(409, { error: 'x' })))).toBe(lastAdminMessage)
-    expect(lastAdminMessage).toBe('The instance needs at least one admin.')
+    expect(await setAdmin('bob', true, api(answer(409, { error: 'x' })))).toBe(lastAdminMessage())
+    expect(lastAdminMessage()).toBe('The instance needs at least one admin.')
   })
 
   it('says the account is gone on a 404, and gives the server reason otherwise', async () => {
@@ -214,7 +219,7 @@ describe('removeAccount', () => {
 
   it('says the instance needs an admin on a 409 that gives no reason', async () => {
     const refuse = { async deleteAccount(): Promise<never> { throw new ResponseError(new Response('', { status: 409 })) } }
-    expect(await removeAccount('alice', refuse)).toBe(lastAdminMessage)
+    expect(await removeAccount('alice', refuse)).toBe(lastAdminMessage())
   })
 })
 
@@ -240,6 +245,34 @@ describe('cancelInvite', () => {
 
 describe('adminInviteNote', () => {
   it('says how long the link lasts, that it works once, what it makes, and that it joins no space', () => {
-    expect(adminInviteNote).toBe("Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page.")
+    expect(adminInviteNote()).toBe("Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page.")
+  })
+})
+
+describe('the instance messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('names the account line in French', () => {
+    const row = (over: Partial<Parameters<typeof accountNameText>[0]>) => accountNameText({
+      username: 'bob', admin: false, secondFactor: false, you: false, createdAt: '', lastSeen: '', passwordNotChosen: false, ...over,
+    })
+    expect(row({})).toBe('bob')
+    expect(row({ admin: true })).toBe('bob · administrateur')
+    expect(row({ secondFactor: true })).toBe('bob · deuxième facteur')
+    expect(row({ admin: true, secondFactor: true })).toBe('bob · administrateur · deuxième facteur')
+    expect(row({ you: true })).toBe('bob (vous)')
+    expect(row({ admin: true, you: true })).toBe('bob · administrateur (vous)')
+  })
+
+  it('says what each action does in French', () => {
+    expect(makeAdminText('bob')).toBe('Faire de bob un administrateur ? Un administrateur gère tous les comptes, invite des personnes et voit les sauvegardes.')
+    expect(removeText('alice')).toBe('Supprimer alice ? Le compte est déconnecté partout et ne peut plus se connecter. Les données sont conservées.')
+    expect(lastAdminMessage()).toBe("L'instance a besoin d'au moins un administrateur.")
   })
 })
