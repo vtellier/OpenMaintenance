@@ -139,7 +139,7 @@ export function InvitePage() {
       // The pending session is gone: the credentials form starts again.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
-      setError(codeStepExpiredMessage)
+      setError(codeStepExpiredMessage())
       setSaving(false)
       return
     }
@@ -148,7 +148,7 @@ export function InvitePage() {
   }
 
   if (invite === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
-  if (invite.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{inviteExpiredMessage}</div></AuthPage>
+  if (invite.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{inviteExpiredMessage()}</div></AuthPage>
   if (invite.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{invite.message}</div></AuthPage>
 
   const { spaceName } = invite
@@ -266,10 +266,10 @@ export function InvitePage() {
           />
           {usernameError
             ? <p className="form-field__error" role="alert">{usernameError}</p>
-            : <p className="form-field__hint">{usernameHint}</p>}
+            : <p className="form-field__hint">{usernameHint()}</p>}
         </div>
         <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal />
-        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint} />
+        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint()} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
           {saving ? 'Creating...' : 'Create account'}

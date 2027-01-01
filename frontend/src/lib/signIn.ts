@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { SecondFactorCodeRequest } from '@generated/api/models/SecondFactorCodeRequest'
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
@@ -91,9 +92,9 @@ export async function signIn(form: SignInRequest, api: SessionCreator): Promise<
     return { kind: 'signed-in' }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
-      fallback: 'Could not sign in. Try again.',
-      https: httpsRefusedMessage(' to sign in'),
-      byStatus: { 401: 'Wrong username or password.' },
+      fallback: i18n._('Could not sign in. Try again.'),
+      https: httpsRefusedMessage(true),
+      byStatus: { 401: i18n._('Wrong username or password.') },
       serverReason: false,
     })
     return { kind: 'failed', message: failure.message, clearPassword: failure.status === 401 }
@@ -103,17 +104,15 @@ export async function signIn(form: SignInRequest, api: SessionCreator): Promise<
 /** The `code` the backend gives a wrong code with. */
 const wrongCodeCode = 'wrong_code'
 
-// The API says "Wrong code." alone (doc/accounts.md). A code works once, so
-// the page adds what someone who has just used one needs to know.
-const wrongSignInCodeMessage = 'Wrong code. If you just used a code, wait for the next one.'
-
 /** The part of the generated AccountsApi that the sign-in code goes through. */
 export interface SessionCodeChecker {
   secondFactorCode(req: { secondFactorCodeRequest: SecondFactorCodeRequest }): Promise<unknown>
 }
 
 /** What the password step says after a code step that is gone. */
-export const codeStepExpiredMessage = 'The code step expired. Sign in again.'
+export function codeStepExpiredMessage(): string {
+  return i18n._('The code step expired. Sign in again.')
+}
 
 export type VerifyCodeResult =
   | { kind: 'signed-in' }
@@ -130,12 +129,14 @@ export async function verifySessionCode(code: string, api: SessionCodeChecker): 
     await api.secondFactorCode({ secondFactorCodeRequest: { code } })
     return { kind: 'signed-in' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not check the code. Try again.' })
+    const failure = await failureOf(err, { fallback: i18n._('Could not check the code. Try again.') })
     if (failure.status === 401) return { kind: 'restart' }
+    // The API says "Wrong code." alone (doc/accounts.md). A code works once,
+    // so the page adds what someone who has just used one needs to know.
     const wrongCode = failure.code === wrongCodeCode
     return {
       kind: 'failed',
-      message: wrongCode ? wrongSignInCodeMessage : failure.message,
+      message: wrongCode ? i18n._('Wrong code. If you just used a code, wait for the next one.') : failure.message,
       clearCode: wrongCode,
     }
   }

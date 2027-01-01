@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
   acceptInvite, alreadyMemberMessage, inviteLead, inviteExpiredMessage, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameProblem, verifyAndJoin,
@@ -24,7 +27,7 @@ describe('usernameProblem', () => {
 
 describe('inviteExpiredMessage', () => {
   it('is the text of the spec', () => {
-    expect(inviteExpiredMessage).toBe('This invite has expired or was already used. Ask the person who sent it for a new one.')
+    expect(inviteExpiredMessage()).toBe('This invite has expired or was already used. Ask the person who sent it for a new one.')
   })
 })
 
@@ -303,5 +306,28 @@ describe('signInAndJoin', () => {
     expect(await signInAndJoin('tok', creds, sessions(), joiner(answer(404)))).toEqual({ kind: 'expired' })
     expect(await signInAndJoin('tok', creds, sessions(), joiner(answer(409, { error: 'x', code: 'already_member', slug: 'our-boat' }))))
       .toEqual({ kind: 'already-member', slug: 'our-boat' })
+  })
+})
+
+describe('the invite messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('keeps the space name marked bold, wherever the translation puts it', () => {
+    expect(inviteLead('Our boat')).toEqual({ before: 'Vous êtes invité à rejoindre ', name: 'Our boat', after: '.' })
+    expect(inviteLead(null)).toEqual({ before: 'Vous êtes invité à rejoindre cette instance OpenMaintenance.', name: null, after: '' })
+  })
+
+  it('says already member in French, with the space name inside the message', () => {
+    expect(alreadyMemberMessage('Our boat')).toBe('Vous êtes déjà membre de Our boat.')
+  })
+
+  it('says the expired invite in French', () => {
+    expect(inviteExpiredMessage()).toBe("Cette invitation a expiré ou a déjà été utilisée. Demandez une nouvelle invitation à la personne qui vous l'a envoyée.")
   })
 })

@@ -1,5 +1,6 @@
+import { i18n } from '@lingui/core'
 import { tryAgainText } from '@/lib/durationText'
-import { extractErrorMessage, responseOf, serverUnreachableMessage, signedOutMessage } from '@/lib/format'
+import { extractErrorMessage, responseOf } from '@/lib/format'
 
 // How the account requests (sign in, set a password, change it) turn a
 // failure into the text the page shows (doc/gui/sign-in.md, doc/gui/settings.md).
@@ -16,9 +17,11 @@ export function tooManyAttemptsMessage(retryAfter: string | null): string {
   return tryAgainText(waitMinutes(retryAfter))
 }
 
-/** The message of a `403` (plain HTTP from a public address); `what` is " to sign in" where the page says so. */
-export function httpsRefusedMessage(what = ''): string {
-  return 'Use HTTPS' + what + ': your password would cross the network unencrypted.'
+/** The message of a `403` (plain HTTP from a public address); `forSignIn` says the password is sent to sign in. */
+export function httpsRefusedMessage(forSignIn = false): string {
+  return forSignIn
+    ? i18n._('Use HTTPS to sign in: your password would cross the network unencrypted.')
+    : i18n._('Use HTTPS: your password would cross the network unencrypted.')
 }
 
 export interface FailureOptions {
@@ -53,11 +56,11 @@ async function codeOf(response: Response): Promise<string | null> {
 /** What a failed account request says: the one place that maps its statuses to text. */
 export async function failureOf(err: unknown, options: FailureOptions): Promise<Failure> {
   const response = responseOf(err)
-  if (!response) return { status: null, message: serverUnreachableMessage, code: null }
+  if (!response) return { status: null, message: i18n._('⚠ Could not reach the OpenMaintenance server.'), code: null }
   const { status } = response
   const chosen = options.byStatus?.[status]
   if (chosen !== undefined) return { status, message: chosen, code: null }
-  if (status === 401) return { status, message: signedOutMessage, code: null }
+  if (status === 401) return { status, message: i18n._('You are signed out. Sign in in another tab, then save again.'), code: null }
   if (status === 429) return { status, message: tooManyAttemptsMessage(response.headers.get('Retry-After')), code: null }
   if (status === 403 && options.https !== undefined) return { status, message: options.https, code: null }
   const code = await codeOf(response) // before the message: reading that one uses up the body

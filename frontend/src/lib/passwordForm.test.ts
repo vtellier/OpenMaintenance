@@ -114,7 +114,7 @@ describe('saveNewPassword', () => {
 
   it('says the link is expired on a 404', async () => {
     const { api } = fakeApi(answer(404))
-    expect(await saveNewPassword('tok', form, api)).toEqual({ kind: 'failed', message: linkExpiredMessage })
+    expect(await saveNewPassword('tok', form, api)).toEqual({ kind: 'failed', message: linkExpiredMessage() })
   })
 
   it('refuses plain HTTP with the HTTPS message', async () => {

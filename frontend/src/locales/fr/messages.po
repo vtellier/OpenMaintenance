@@ -140,6 +140,26 @@ msgid "Delete {0}?"
 msgstr "Supprimer {0} ?"
 
 #. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+msgid "Use HTTPS to sign in: your password would cross the network unencrypted."
+msgstr "Utilisez HTTPS pour vous connecter : votre mot de passe traverserait le réseau sans chiffrement."
+
+#. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+msgid "Use HTTPS: your password would cross the network unencrypted."
+msgstr "Utilisez HTTPS : votre mot de passe traverserait le réseau sans chiffrement."
+
+#. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+msgid "⚠ Could not reach the OpenMaintenance server."
+msgstr "⚠ Impossible de contacter le serveur OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+msgid "You are signed out. Sign in in another tab, then save again."
+msgstr "Vous êtes déconnecté. Connectez-vous dans un autre onglet, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
 #: src/lib/dueText.ts
 msgid "{count, plural, one {{amount} day late} other {{amount} days late}}"
 msgstr "{count, plural, one {{amount} jour en retard} many {{amount} de jours en retard} other {{amount} jours en retard}}"
@@ -653,6 +673,131 @@ msgstr "jamais fait, pas de date d'entrée en service"
 #: src/lib/incomplete.ts
 msgid "no hour meter reading"
 msgstr "pas de relevé du compteur d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "This invite has expired or was already used. Ask the person who sent it for a new one."
+msgstr "Cette invitation a expiré ou a déjà été utilisée. Demandez une nouvelle invitation à la personne qui vous l'a envoyée."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "3 to 32 characters: a–z, 0–9, . _ -"
+msgstr "De 3 à 32 caractères : a–z, 0–9, . _ -"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "A username has 3 to 32 characters: a–z, 0–9, . _ -"
+msgstr "Un nom d'utilisateur a de 3 à 32 caractères : a–z, 0–9, . _ -"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not check this invite. Try again."
+msgstr "Impossible de vérifier cette invitation. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are invited to this OpenMaintenance."
+msgstr "Vous êtes invité à rejoindre cette instance OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are invited to join <0>{name}</0>."
+msgstr "Vous êtes invité à rejoindre <0>{name}</0>."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are already a member of {name}."
+msgstr "Vous êtes déjà membre de {name}."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not create the account. Try again."
+msgstr "Impossible de créer le compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "This username is taken."
+msgstr "Ce nom d'utilisateur est déjà pris."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not join the space. Try again."
+msgstr "Impossible de rejoindre l'espace. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "At least {count} characters."
+msgstr "Au moins {count} caractères."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+msgstr "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien à la personne qui gère cette instance OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "The two passwords do not match."
+msgstr "Les deux mots de passe ne correspondent pas."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "The password must be at least {count} characters."
+msgstr "Le mot de passe doit contenir au moins {count} caractères."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not check this link. Try again."
+msgstr "Impossible de vérifier ce lien. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not save the password. Try again."
+msgstr "Impossible d'enregistrer le mot de passe. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not change the password. Try again."
+msgstr "Impossible de changer le mot de passe. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Password changed. Your other devices are signed out."
+msgstr "Mot de passe changé. Vos autres appareils sont déconnectés."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not sign out. Try again."
+msgstr "Impossible de se déconnecter. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not load your account. Try again."
+msgstr "Impossible de charger votre compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Could not sign in. Try again."
+msgstr "Impossible de se connecter. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Wrong username or password."
+msgstr "Nom d'utilisateur ou mot de passe incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "The code step expired. Sign in again."
+msgstr "L'étape du code a expiré. Connectez-vous à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Could not check the code. Try again."
+msgstr "Impossible de vérifier le code. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Wrong code. If you just used a code, wait for the next one."
+msgstr "Code incorrect. Si vous venez d'utiliser un code, attendez le suivant."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts

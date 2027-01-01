@@ -53,7 +53,7 @@ export function SetPasswordPage() {
   }
 
   if (link === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
-  if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage}</div></AuthPage>
+  if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage()}</div></AuthPage>
   if (link.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{link.message}</div></AuthPage>
 
   if (savedWithCode) {
@@ -75,7 +75,7 @@ export function SetPasswordPage() {
         <p className="auth-card__lead">Choose a password for <strong>{link.username}</strong></p>
         <input type="text" className="visually-hidden" value={link.username} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
         <PasswordField label="New password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal autoFocus />
-        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint} />
+        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint()} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
           {saving ? 'Saving...' : 'Save'}

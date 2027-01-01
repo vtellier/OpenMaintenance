@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  nextOf, safeNext, shouldGoToSignIn, signIn, signInUrl, verifySessionCode,
+  codeStepExpiredMessage, nextOf, safeNext, shouldGoToSignIn, signIn, signInUrl, verifySessionCode,
 } from '@/lib/signIn'
 import type { SessionCodeChecker, SessionCreator } from '@/lib/signIn'
 
@@ -176,6 +179,44 @@ describe('verifySessionCode', () => {
     const { api } = fakeCodeApi(answer(429, undefined, { 'Retry-After': '90' }))
     expect(await verifySessionCode('123456', api)).toEqual({
       kind: 'failed', message: 'Too many attempts. Try again in 2 minutes.', clearCode: false,
+    })
+  })
+})
+
+describe('the sign-in messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  const sessionApi = (outcome: unknown): SessionCreator => ({
+    async createSession() {
+      throw outcome
+    },
+  })
+
+  const codeApi = (outcome: unknown): SessionCodeChecker => ({
+    async secondFactorCode() {
+      throw outcome
+    },
+  })
+
+  it('says wrong credentials in French', async () => {
+    expect(await signIn({ username: 'a', password: 'b' }, sessionApi(answer(401)))).toEqual({
+      kind: 'failed', message: "Nom d'utilisateur ou mot de passe incorrect.", clearPassword: true,
+    })
+  })
+
+  it('says the code step expired in French', () => {
+    expect(codeStepExpiredMessage()).toBe("L'étape du code a expiré. Connectez-vous à nouveau.")
+  })
+
+  it('says a wrong code in French', async () => {
+    expect(await verifySessionCode('123456', codeApi(answer(400, { error: 'Wrong code.', code: 'wrong_code' })))).toEqual({
+      kind: 'failed', message: "Code incorrect. Si vous venez d'utiliser un code, attendez le suivant.", clearCode: true,
     })
   })
 })
