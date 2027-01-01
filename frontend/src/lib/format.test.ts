@@ -8,32 +8,32 @@ describe('formatFileSize', () => {
   })
 
   it('shows bytes below 1 KB', () => {
-    expect(formatFileSize(0)).toBe('0 B')
-    expect(formatFileSize(1023)).toBe('1023 B')
+    expect(formatFileSize(0)).toBe('0\u00a0B')
+    expect(formatFileSize(1023)).toBe('1,023\u00a0B')
   })
 
   it('shows one decimal below 10 KB and whole kilobytes above', () => {
-    expect(formatFileSize(1024)).toBe('1.0 KB')
-    expect(formatFileSize(1536)).toBe('1.5 KB')
-    expect(formatFileSize(10 * 1024)).toBe('10 KB')
-    expect(formatFileSize(500 * 1024)).toBe('500 KB')
+    expect(formatFileSize(1024)).toBe('1.0\u00a0KB')
+    expect(formatFileSize(1536)).toBe('1.5\u00a0KB')
+    expect(formatFileSize(10 * 1024)).toBe('10\u00a0KB')
+    expect(formatFileSize(500 * 1024)).toBe('500\u00a0KB')
   })
 
   it('shows one decimal below 10 MB and whole megabytes above', () => {
-    expect(formatFileSize(1024 * 1024)).toBe('1.0 MB')
-    expect(formatFileSize(5.5 * 1024 * 1024)).toBe('5.5 MB')
-    expect(formatFileSize(25 * 1024 * 1024)).toBe('25 MB')
+    expect(formatFileSize(1024 * 1024)).toBe('1.0\u00a0MB')
+    expect(formatFileSize(5.5 * 1024 * 1024)).toBe('5.5\u00a0MB')
+    expect(formatFileSize(25 * 1024 * 1024)).toBe('25\u00a0MB')
   })
 
   it('shows a size that rounds to 1024 KB as 1.0 MB', () => {
     // 1 048 575 B is 1023.999 KB: rounding reaches the unit boundary.
-    expect(formatFileSize(1048575)).toBe('1.0 MB')
+    expect(formatFileSize(1048575)).toBe('1.0\u00a0MB')
   })
 
   it('shows whole units when rounding carries the size to 10', () => {
     // 10 239 B is 9.999 KB, and 10 MiB - 1 KiB is 9.999 MB.
-    expect(formatFileSize(10239)).toBe('10 KB')
-    expect(formatFileSize(10 * 1024 * 1024 - 1024)).toBe('10 MB')
+    expect(formatFileSize(10239)).toBe('10\u00a0KB')
+    expect(formatFileSize(10 * 1024 * 1024 - 1024)).toBe('10\u00a0MB')
   })
 })
 

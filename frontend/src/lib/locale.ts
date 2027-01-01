@@ -2,6 +2,8 @@
  * Locale detection and management for OpenMaintenance.
  */
 
+import { i18n } from '@lingui/core'
+
 // The languages the app supports.
 export const SUPPORTED_LANGUAGES = ['en', 'fr', 'es'] as const
 export type Language = typeof SUPPORTED_LANGUAGES[number]
@@ -354,6 +356,13 @@ export function prepareAccountLanguageChange(accountLocale: AccountLocale): Dete
  * - numbers, times, file sizes, and hours use the region's own main locale (REGION_LANGUAGE-region)
  */
 
+/** The locale of the language in use, as the messages are activated. */
+export function activeLocale(): Locale {
+  const [subtag, region] = i18n.locale.split('-')
+  const language = SUPPORTED_LANGUAGES.find(l => l === subtag) ?? 'en'
+  return { language, region: SUPPORTED_REGIONS.find(r => r === region) ?? LANGUAGE_REGION[language] }
+}
+
 /**
  * Check if a BCP 47 locale tag is known/supported by Intl.
  * Returns true if the locale is supported, false if Intl silently falls back.
@@ -532,61 +541,25 @@ const FILE_SIZE_UNITS: Record<Language, string[]> = {
  * Format a file size in bytes using the region's number separators
  * and a no-break space before the unit.
  */
-export function formatFileSize(bytes: number | undefined, locale: Locale): string {
+export function formatFileSize(bytes: number | undefined, locale: Locale = activeLocale()): string {
   if (bytes == null || bytes < 0) return ''
-  
+
   const units = FILE_SIZE_UNITS[locale.language]
-  let value: number
-  let unitIndex = 0
-  
-  if (bytes < 1024) {
-    value = bytes
-  } else if (bytes < 1024 * 1024) {
-    value = bytes / 1024
-    unitIndex = 1
-  } else if (bytes < 1024 * 1024 * 1024) {
-    value = bytes / (1024 * 1024)
-    unitIndex = 2
-  } else {
-    value = bytes / (1024 * 1024 * 1024)
-    unitIndex = 3
+  const precise = (value: number) => Number(value.toFixed(value < 10 ? 1 : 0))
+  let value = bytes
+  let unit = 0
+  while (unit < units.length - 1 && (unit === 0 ? value : precise(value)) >= 1024) {
+    value /= 1024
+    unit++
   }
-  
-  // Round to appropriate precision
-  let rounded: number
-  if (value < 10) {
-    // Show one decimal below 10
-    rounded = Number(value.toFixed(1))
-  } else if (value < 100) {
-    // Check if rounding carries to 10
-    const rounded1 = Number(value.toFixed(1))
-    if (rounded1 >= 10) {
-      value = rounded1 / 1024
-      unitIndex++
-      rounded = Number(value.toFixed(1))
-    } else {
-      rounded = rounded1
-    }
-  } else {
-    // Show as integer
-    rounded = Math.round(value)
-    // Check if it carries to next unit
-    if (rounded >= 1024 && unitIndex < units.length - 1) {
-      rounded = rounded / 1024
-      unitIndex++
-    }
-  }
-  
-  // Format the number part with locale separators
-  const effectiveLocale = numberLocale(locale)
-  const numberFormatter = new Intl.NumberFormat(effectiveLocale, {
-    maximumFractionDigits: rounded === Math.floor(rounded) ? 0 : 1,
-    minimumFractionDigits: rounded === Math.floor(rounded) ? 0 : 1,
+  const shown = unit === 0 ? value : precise(value)
+  const decimals = unit > 0 && shown < 10 ? 1 : 0
+  const formatter = new Intl.NumberFormat(numberLocale(locale), {
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals,
   })
-  const formattedNumber = numberFormatter.format(rounded)
-  
-  const unit = units[unitIndex]
-  return `${formattedNumber}${NBSP}${unit}`
+
+  return `${formatter.format(shown)}${NBSP}${units[unit]}`
 }
 
 /**

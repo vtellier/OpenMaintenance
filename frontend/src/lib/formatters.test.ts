@@ -190,12 +190,12 @@ describe('formatFileSize', () => {
 
   it('formats 1024 bytes as KB with en-US', () => {
     const result = formatFileSize(1024, { language: 'en', region: 'US' })
-    expect(result).toMatch(/1\s*KB/)
+    expect(result).toBe('1.0\u00a0KB')
   })
 
   it('formats 1024 bytes as KB with fr-FR', () => {
     const result = formatFileSize(1024, { language: 'fr', region: 'FR' })
-    expect(result).toMatch(/1[\s\u00A0]Ko/)
+    expect(result).toBe('1,0\u00a0Ko')
   })
 
   it('formats large sizes with region separators', () => {

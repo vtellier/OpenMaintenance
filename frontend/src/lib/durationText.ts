@@ -1,7 +1,6 @@
 import { i18n } from '@lingui/core'
 import { formatHours } from '@/lib/format'
-import { LANGUAGE_REGION, SUPPORTED_REGIONS, formatNumber } from '@/lib/locale'
-import type { Language, Locale, Region } from '@/lib/locale'
+import { activeLocale, formatNumber } from '@/lib/locale'
 
 export type Span = { unit: 'days' | 'months', count: number }
 
@@ -13,11 +12,6 @@ export function spanOfDays(days: number): Span {
 
 export function ageOfDays(days: number): Age {
   return days <= 0 ? { unit: 'today' } : spanOfDays(days)
-}
-
-function activeLocale(): Locale {
-  const [language, region] = i18n.locale.split('-') as [Language, Region | undefined]
-  return { language, region: region && SUPPORTED_REGIONS.includes(region) ? region : LANGUAGE_REGION[language] }
 }
 
 export function counted<V extends object>(count: number, values?: V): V & { count: number, amount: string } {
