@@ -493,6 +493,10 @@ export function formatLongDate(date: Date, locale: Locale): string {
   return formatter.format(date)
 }
 
+export function formatMonth(date: Date, locale: Locale = activeLocale()): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), { month: 'short', timeZone: 'UTC' }).format(date)
+}
+
 /**
  * Format a time using the locale's conventions.
  */

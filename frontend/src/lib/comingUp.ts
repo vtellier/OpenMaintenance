@@ -1,7 +1,7 @@
-import { MONTH_ABBREVIATIONS, addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth } from '@/lib/calendar-date'
+import { addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
-import { compareNames, detectLocale, formatCalendarDate } from '@/lib/locale'
+import { compareNames, detectLocale, formatCalendarDate, formatMonth } from '@/lib/locale'
 import { dateOrHoursText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import type { TaskRow } from '@/lib/rows'
@@ -194,7 +194,7 @@ function axisMonths(
 }
 
 function monthLabel(date: CalendarDate): string {
-  return MONTH_ABBREVIATIONS[Number(date.slice(5, 7)) - 1]
+  return formatMonth(toApiDate(date))
 }
 
 /** The reader's now for the date texts: today at local noon, the same calendar day in every timezone. */

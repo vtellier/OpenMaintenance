@@ -87,6 +87,21 @@ describe('the numbers a rule writes in a sentence', () => {
   })
 })
 
+describe('the months the Home timeline names', () => {
+  it.each([
+    ['en-US', ['Dec', 'Jan', 'Feb', 'Mar']],
+    ['en-FR', ['Dec', 'Jan', 'Feb', 'Mar']],
+    ['fr-FR', ['d\u00e9c.', 'janv.', 'f\u00e9vr.', 'mars']],
+    ['fr-US', ['d\u00e9c.', 'janv.', 'f\u00e9vr.', 'mars']],
+    ['es-ES', ['dic', 'ene', 'feb', 'mar']],
+    ['es-MX', ['dic', 'ene', 'feb', 'mar']],
+  ])('%s', (locale, expected) => {
+    use(locale)
+    const { axis } = comingUpTimeline([], { period: 3, today: '2026-12-15', showLate: false, unfolded: false })
+    expect(axis.months.map(m => m.label)).toEqual(expected)
+  })
+})
+
 describe('names sorted by the rules of the language in use', () => {
   const NAMES = ['Oca', 'Ñandú', 'Nube']
   const named = NAMES.map((name, i) => ({ id: i + 1, name }))
