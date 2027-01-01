@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. The remainder (#385) is planned, not built. Only the [report's language](#the-report) existed before. Today the app speaks English by default; with a saved choice it speaks French or Spanish. Dates still read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. Only the [report's language](#the-report) existed before. Today the app speaks English by default; with a saved choice it speaks French or Spanish. Dates still read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -9,7 +9,7 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | Feature | Status | Notes |
 |---|---|---|
 | **Lingui 6 foundation** | ✅ Built | Vite native macro transform, English source, PO catalogs for fr/es |
-| **Locale module** | ✅ Built | Detection rules written and tested; saved browser choice; detection **not switched on** for account settings |
+| **Locale module** | ✅ Built | Detection rules written and tested; saved browser choice |
 | **Catalog freshness** | ✅ Built | CI fails when catalogs are out of sync with code |
 | **Navigation** | ✅ Built | All navigation labels show in chosen language |
 | **Page titles** | ✅ Built | Browser document titles and visible h1 headings translated |
@@ -19,15 +19,24 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Bundle licenses** | ✅ Built | Frontend bundle license texts generated and linked from About |
 | **Detection order** | ✅ Built & tested | Unit tests cover: browser saved choice, `fr-CA`, German then French, unknown language |
 
+### What shipped in #390
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Account locale storage** | ✅ Built | Schema version 22 adds nullable `language` and `region` columns to `accounts`; existing accounts start with both NULL (Automatic) |
+| **Session response** | ✅ Built | `GET /api/session` carries `language` and `region` in `account`, null when not chosen |
+| **Account locale route** | ✅ Built | `PUT /api/account/locale` sets or clears the signed-in account's language and/or region with validation |
+| **Account/browser precedence** | ✅ Built | Account choice wins, copied to browser on session read; at most one page switch; account with no choice follows browser; detection never saved |
+| **Sign-out persistence** | ✅ Built | Browser keeps its copy after sign-out; sign-in page stays in the same language |
+| **Access control** | ✅ Built | Route requires session cookie, not access token; access tokens cannot reach it; on open instance answers 401; account isolation enforced |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Account-based language and region settings
 - Region-based date/number formatting
 - Server refusal codes and translated messages
 - Full translation of all screens, modals, messages
 - Settings UI for language and region
-- Detection switched on (account settings override browser)
 
 ## Two settings
 
@@ -39,6 +48,17 @@ The following parts of the spec are **not yet built**:
 They are independent: English with France reads "24 Apr" and "1 500 h". English is the source language, and the fallback for anything missing.
 
 They are in [Settings](./gui/settings.md#language-and-region), and a change applies at once, without a reload.
+
+### Supported languages and known regions
+
+`PUT /api/account/locale` validates both fields atomically:
+
+- **Language**: must be one of `"en"`, `"fr"`, `"es"` (BCP 47 primary subtags), or null to clear. An unsupported language refuses the entire request with `400` and `code: "unsupported_language"`.
+- **Region**: must be a known ISO 3166-1 alpha-2 country code, or null to clear. An unknown region refuses the entire request with `400` and `code: "unknown_region"`.
+
+**Known regions** (not exhaustive; the backend may add more): US, GB, CA, AU, NZ (English); FR, BE, CH, LU, MC (French); ES, MX, AR, CO, PE (Spanish); plus DE, IT, NL, SE, NO, JP, BR, IN, CN, RU. When neither language nor region is set, both are null and the app follows the browser.
+
+Both fields are independent: setting a language with no region, or a region with no language, is accepted. The locale given to `Intl` combines them as a BCP 47 tag (e.g. `en-FR`).
 
 ### Which language is used
 
@@ -63,15 +83,17 @@ The language and the region together make the locale given to `Intl`, a BCP 47 t
 ## Where the choice is kept
 
 - **In the browser**, in `localStorage`: `openmaintenance:locale:language` and `openmaintenance:locale:region`. A key is absent while its setting is Automatic.
-- **In the account** of a signed-in person, so it follows them from one device to another ([accounts.md](./accounts.md#language-and-region)).
+- **In the account** of a signed-in person, stored as nullable `language` and `region` columns (schema version 22), so it follows them from one device to another ([accounts.md](./accounts.md#language-and-region)).
 
 How the two work together:
 
 - **The account wins.** Its choice is copied to the browser when the session is read. The first paint uses the browser's copy; if the account differs, the page switches once.
-- **An account with no choice** follows the browser. What the app detects is never saved: only a choice made in Settings is.
-- **Automatic** clears the setting in both places.
+- **An account with no choice** (both NULL) follows the browser. What the app detects is never saved: only a choice made explicitly is stored.
+- **Automatic** clears the setting in both places (stored as NULL in the account, absent key in the browser).
 - **After signing out**, the browser keeps its copy, so the sign-in page stays in the same language.
 - **When the account cannot be reached**, the choice is kept in the browser and Settings says so.
+
+The signed-in account manages its choice through `PUT /api/account/locale` ([accounts.md](./accounts.md#language-and-region)).
 
 ## Formats
 
