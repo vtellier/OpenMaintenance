@@ -374,3 +374,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Left to their slices:** set-aside, give-dates and photos/documents texts (#393), and the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed).
 - **Verified:** lingui:check, lint, typecheck, build, the full unit suite (12971 passed) and `make build` all pass; no Playwright run.
 - **Next:** slices 2 and 3 of #394, then the fr/es translations.
+
+## 2027-01-01 — Slice 2 of #394: translatable log work, history and past work
+
+- **Landed:** on `feat/issue-394-translatable-task-screens`, the log work, history and past work texts are whole Lingui messages (e9e36ef5 tests, aa3419df logic, c57e46fd screens, 986b19cd catalogs); fr/es fall back to English until translated.
+- **Decided:** text constants became functions resolved when shown (logWorkLoadError, historyLoadError, pastWorkLoadError, undoChangedSinceText, hoursFieldLabel); the Continue button's 0 case is a `=0` plural form; data joins with " · " stay data, not messages.
+- **Left to their slices:** dates, set-aside and give-dates texts, photos/documents texts (#393, including logWorkPhotos and the photo parts of the screens), the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed, LeaveWithoutSaving), and format.ts/writeFailure.ts shared messages.
+- **Verified:** lingui:check, lint, typecheck, build, the full unit suite (13127 passed) and `make build` all pass; no Playwright run.
+- **Next:** slice 3 of #394, then the fr/es translations.
