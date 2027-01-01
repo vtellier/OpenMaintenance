@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import {
-  continueLabel, jobCount, logWorkEntry, logWorkHref, logWorkSections, taskMatchesFilter,
+  continueLabel, jobCount, logWorkEntry, logWorkHref, logWorkLoadError, logWorkSections, taskMatchesFilter,
 } from '@/lib/logWorkStep1'
 
 // The rules of Log work's step 1, choose the jobs (doc/gui/interventions.md,
@@ -196,5 +198,45 @@ describe('logWorkSections: the equipment an equipment page opens with', () => {
 
   it('shows nothing when the equipment is not in the space', () => {
     expect(logWorkSections([task({ id: 1, name: 'Oil change' })], [engine], '', 99)).toEqual([])
+  })
+})
+
+describe('the step 1 texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'Overdue': 'En retard',
+    "Can't do yet": 'Pas encore faisable',
+    'Everything else': 'Tout le reste',
+    'Out of service': 'Hors service',
+    'Could not load the tasks. Try again.': 'Impossible de charger les tâches. Réessayez.',
+    '{count, plural, =0 {Tick at least one task} one {Continue with {amount} job} other {Continue with {amount} jobs}}':
+      '{count, plural, =0 {Cochez au moins une tâche} one {Continuer avec {amount} job} other {Continuer avec {amount} jobs}}',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the section headings in the language in use', () => {
+    const sections = logWorkSections([
+      task({ id: 1, name: 'Late task', dueStatus: 'overdue', urgency: 1.5 }),
+      task({ id: 2, name: 'Aside task', dueStatus: 'overdue', urgency: 2, setAside: { reason: 'part', since: '2026-12-20' } }),
+      task({ id: 3, name: 'OK task', dueStatus: 'ok', urgency: 0.2 }),
+      task({ id: 4, equipmentId: 12, name: 'Hull check', dueStatus: undefined }),
+    ], [engine, oldDinghy], '')
+    expect(sections.map(section => section.heading)).toEqual(['En retard', 'Pas encore faisable', 'Tout le reste', 'Hors service'])
+  })
+
+  it('resolves the Continue button text with its plural forms', () => {
+    expect(continueLabel(0)).toBe('Cochez au moins une tâche')
+    expect(continueLabel(1)).toBe('Continuer avec 1 job')
+    expect(continueLabel(3)).toBe('Continuer avec 3 jobs')
+  })
+
+  it('resolves the load error in the language in use', () => {
+    expect(logWorkLoadError()).toBe('Impossible de charger les tâches. Réessayez.')
   })
 })

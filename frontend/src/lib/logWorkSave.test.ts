@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import type { InterventionBatchResult } from '@generated/api/models/InterventionBatchResult'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
@@ -424,5 +426,44 @@ describe('the words of the save', () => {
     // Opened from the navigation's plain address: Home.
     expect(doneDestination('my-space', { taskId: null, equipmentId: null }, origin + '/s/my-space/history', origin)).toBe('/s/my-space/')
     expect(doneDestination('my-space', { taskId: null, equipmentId: null }, '', origin)).toBe('/s/my-space/')
+  })
+})
+
+describe('the save texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    '{count, plural, one {{amount} job logged} other {{amount} jobs logged}}':
+      '{count, plural, one {{amount} job enregistré} other {{amount} jobs enregistrés}}',
+    'No answer from the server. Check the history before saving again.':
+      'Pas de réponse du serveur. Vérifiez l’historique avant de réenregistrer.',
+    'Failed to save the jobs': 'Échec de l’enregistrement des jobs',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the result title with its plural forms', () => {
+    expect(resultTitle(1)).toBe('1 job enregistré')
+    expect(resultTitle(3)).toBe('3 jobs enregistrés')
+  })
+
+  it('resolves the refusal reasons in the language in use', async () => {
+    const input: InterventionInput = { taskId: 1, date: new Date('2026-06-24T00:00:00Z') }
+    const unreachable: LogWorkBatchApi = {
+      createInterventionBatch: async () => { throw new Error('network down') },
+    }
+    expect(await saveBatch('my-space', [input], unreachable)).toEqual({
+      kind: 'refused', index: null, reason: 'Pas de réponse du serveur. Vérifiez l’historique avant de réenregistrer.',
+    })
+    const answered: LogWorkBatchApi = {
+      createInterventionBatch: async () => { throw new ResponseError(new Response('oops', { status: 500 })) },
+    }
+    expect(await saveBatch('my-space', [input], answered)).toEqual({
+      kind: 'refused', index: null, reason: 'Échec de l’enregistrement des jobs',
+    })
   })
 })
