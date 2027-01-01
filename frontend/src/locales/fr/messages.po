@@ -606,6 +606,7 @@ msgstr "{count, plural, one {expire dans {amount} jour} many {expire dans {amoun
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
+#: src/lib/refusals.ts
 msgid "Too many attempts. Try again later."
 msgstr "Trop de tentatives. Réessayez plus tard."
 
@@ -653,6 +654,161 @@ msgstr "jamais fait, pas de date d'entrée en service"
 #: src/lib/incomplete.ts
 msgid "no hour meter reading"
 msgstr "pas de relevé du compteur d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Wrong username or password."
+msgstr "Nom d'utilisateur ou mot de passe incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Use HTTPS: your password would cross the network unencrypted."
+msgstr "Utilisez HTTPS : votre mot de passe traverserait le réseau sans être chiffré."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Too many requests at once. Try again in a moment."
+msgstr "Trop de demandes en même temps. Réessayez dans un instant."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The current password is wrong."
+msgstr "Le mot de passe actuel est incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Use at least {amount} character.} other {Use at least {amount} characters.}}"
+msgstr "{count, plural, one {Utilisez au moins {amount} caractère.} many {Utilisez au moins {amount} de caractères.} other {Utilisez au moins {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Use at most {amount} character.} other {Use at most {amount} characters.}}"
+msgstr "{count, plural, one {Utilisez au plus {amount} caractère.} many {Utilisez au plus {amount} de caractères.} other {Utilisez au plus {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The password must not be the username."
+msgstr "Le mot de passe ne doit pas être le nom d'utilisateur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This password is too common. Choose another one."
+msgstr "Ce mot de passe est trop courant. Choisissez-en un autre."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A username has {min} to {max} characters: letters a-z, digits, \".\", \"_\" and \"-\"."
+msgstr "Un nom d'utilisateur compte de {min} à {max} caractères : lettres a-z, chiffres, \".\", \"_\" et \"-\"."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This username is taken."
+msgstr "Ce nom d'utilisateur est déjà pris."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+msgstr "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à la personne qui gère cet OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This invite has expired or was already used. Ask the person who sent it for a new one."
+msgstr "Cette invitation a expiré ou a déjà été utilisée. Demandez-en une nouvelle à la personne qui l'a envoyée."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Wrong code."
+msgstr "Code incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The second factor is already on."
+msgstr "Le deuxième facteur est déjà activé."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The second factor is off."
+msgstr "Le deuxième facteur est désactivé."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "No setup is open. Start again."
+msgstr "Aucune configuration n'est en cours. Recommencez."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This language is not available."
+msgstr "Cette langue n'est pas disponible."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This region is not known."
+msgstr "Cette région est inconnue."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Only an admin can do this."
+msgstr "Seul un administrateur peut faire cela."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "You cannot do this to your own account."
+msgstr "Vous ne pouvez pas faire cela sur votre propre compte."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This account no longer exists."
+msgstr "Ce compte n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The instance needs at least one admin."
+msgstr "L'instance a besoin d'au moins un administrateur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This invite no longer exists."
+msgstr "Cette invitation n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The name must be {min} to {max} characters, on one line."
+msgstr "Le nom doit compter de {min} à {max} caractères, sur une seule ligne."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {You have {amount} access token already: revoke one first.} other {You have {amount} access tokens already: revoke one first.}}"
+msgstr "{count, plural, one {Vous avez déjà {amount} jeton d'accès : révoquez-en un d'abord.} many {Vous avez déjà {amount} de jetons d'accès : révoquez-en un d'abord.} other {Vous avez déjà {amount} jetons d'accès : révoquez-en un d'abord.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Your password changed meanwhile: try again."
+msgstr "Votre mot de passe a changé entre-temps : réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This token no longer exists."
+msgstr "Ce jeton n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Space not found"
+msgstr "Espace introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "You are already a member of this space."
+msgstr "Vous êtes déjà membre de cet espace."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "hours cannot be lower than the current reading ({current})"
+msgstr "les heures ne peuvent pas être inférieures au relevé actuel ({current})"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app."
+msgstr "les heures ne servent qu'au premier relevé d'un compteur d'heures que l'on active : rien n'a été modifié. Un relevé ultérieur s'augmente ou se confirme séparément, et un relevé erroné se corrige dans l'application."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts

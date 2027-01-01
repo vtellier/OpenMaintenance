@@ -3570,6 +3570,7 @@ components:
         username_invalid: [min, max]
         token_name_invalid: [min, max]
         too_many_tokens: [max]
+        reading_lower: [current]
     AccountInfo:
       type: object
       required:
