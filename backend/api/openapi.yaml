@@ -3588,6 +3588,12 @@ components:
         - replacement_strands_readings
         - hours_below_new_counter
         - hours_above_old_counter
+        - task_not_found
+        - task_interval_required
+        - months_interval_too_small
+        - hours_interval_too_small
+        - hours_interval_untracked
+        - hidden_hours_interval
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3600,6 +3606,8 @@ components:
         replacement_strands_readings: [count]
         hours_below_new_counter: [hours, date]
         hours_above_old_counter: [hours, date]
+        months_interval_too_small: [min]
+        hours_interval_too_small: [min]
     AccountInfo:
       type: object
       required:

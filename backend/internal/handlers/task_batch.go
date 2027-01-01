@@ -132,9 +132,8 @@ func decodeTask(raw json.RawMessage, task *models.Task) (reason string) {
 // refusalReason tells a refusal of a task's fields from a failure of the
 // server.
 func refusalReason(err error) (string, error) {
-	var r refusal
-	if errors.As(err, &r) {
-		return r.Error(), nil
+	if isRefusal(err) {
+		return err.Error(), nil
 	}
 	return "", err
 }

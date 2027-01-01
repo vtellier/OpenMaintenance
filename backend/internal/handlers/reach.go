@@ -20,7 +20,7 @@ import (
 
 var (
 	errEquipmentRowNotFound    = apierror.New(generated.ErrorCodeEquipmentNotFound, "Equipment not found", nil)
-	errTaskRowNotFound         = errors.New("Task not found")
+	errTaskRowNotFound         = apierror.New(generated.ErrorCodeTaskNotFound, "Task not found", nil)
 	errInterventionRowNotFound = errors.New("Intervention not found")
 )
 
@@ -144,9 +144,9 @@ func answerStaleReference(ctx echo.Context, err error) error {
 	case errors.Is(err, db.ErrGroupNotInSpace):
 		return refuse(ctx, http.StatusBadRequest, errGroupNotFound)
 	case errors.Is(err, db.ErrEquipmentNotInSpace):
-		return ctx.JSON(http.StatusBadRequest, errorBody(errEquipmentNotFound))
+		return refuse(ctx, http.StatusBadRequest, errUnknownEquipment)
 	case errors.Is(err, db.ErrTaskNotInSpace):
-		return ctx.JSON(http.StatusBadRequest, errorBody(errTaskNotFound))
+		return refuse(ctx, http.StatusBadRequest, errUnknownTask)
 	}
 	return err
 }

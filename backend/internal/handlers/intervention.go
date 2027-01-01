@@ -176,7 +176,7 @@ func refuseBatchJob(index int, err error) error {
 	case errors.Is(err, dbpackage.ErrTaskNotInSpace):
 		return &batchJobRefusal{index, refusal(errTaskNotFound)}
 	case errors.Is(err, dbpackage.ErrEquipmentNotInSpace):
-		return &batchJobRefusal{index, refusal(errEquipmentNotFound)}
+		return &batchJobRefusal{index, errUnknownEquipment}
 	case errors.Is(err, dbpackage.ErrGroupNotInSpace):
 		return &batchJobRefusal{index, errGroupNotFound}
 	}
@@ -400,7 +400,7 @@ func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, inte
 	if err := h.saveIntervention(spaceID, before, intervention, keepReading); err != nil {
 		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
 			// Deleted since the check above.
-			return false, ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
+			return false, refuse(ctx, 400, errUnknownEquipment)
 		}
 		if errors.Is(err, sql.ErrNoRows) {
 			// Deleted since the lookup above.
@@ -588,7 +588,7 @@ func checkInterventionEquipment(db dbReader, spaceID int64, intervention *models
 	}
 	equipment, err := dbpackage.GetEquipment(db, *intervention.EquipmentID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
-		return refusal(errEquipmentNotFound)
+		return errUnknownEquipment
 	}
 	return err
 }

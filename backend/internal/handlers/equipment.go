@@ -297,7 +297,7 @@ var errNameRequired = apierror.New(generated.ErrorCodeNameRequired, "Name is req
 func requireName(name *string) error {
 	*name = strings.TrimSpace(*name)
 	if *name == "" {
-		return refusal("Name is required")
+		return errNameRequired
 	}
 	return nil
 }

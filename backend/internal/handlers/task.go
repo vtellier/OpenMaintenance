@@ -24,6 +24,19 @@ const (
 	errTaskNotFound = "task not found"
 )
 
+var (
+	errUnknownEquipment       = apierror.New(generated.ErrorCodeEquipmentNotFound, errEquipmentNotFound, nil)
+	errUnknownTask            = apierror.New(generated.ErrorCodeTaskNotFound, errTaskNotFound, nil)
+	errHoursIntervalUntracked = apierror.New(generated.ErrorCodeHoursIntervalUntracked,
+		"hours_interval requires the equipment to have hour-meter tracking enabled", nil)
+	errIntervalRequired = apierror.New(generated.ErrorCodeTaskIntervalRequired,
+		"at least one of hours_interval or months_interval must be set", nil)
+	errMonthsIntervalTooSmall = apierror.New(generated.ErrorCodeMonthsIntervalTooSmall,
+		"months_interval must be at least 1", apierror.Params{"min": 1})
+	errHoursIntervalTooSmall = apierror.New(generated.ErrorCodeHoursIntervalTooSmall,
+		"hours_interval must be at least 1", apierror.Params{"min": 1})
+)
+
 // clientToday is the date the due status of a request's tasks counts from: the
 // client's own, or the UTC date when it sends none ("Today" in
 // doc/data-model.md). A date more than a day from the UTC date is in no
@@ -235,7 +248,8 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	return h.editTask(ctx, spaceID, existing, task, today)
 }
 
-const errHiddenHoursInterval = "hours_interval cannot be changed while the equipment does not track hours"
+var errHiddenHoursInterval = apierror.New(generated.ErrorCodeHiddenHoursInterval,
+	"hours_interval cannot be changed while the equipment does not track hours", nil)
 
 // PatchTask changes the fields the request sends and keeps the others, by the
 // rules of UpdateTask.
@@ -263,7 +277,7 @@ func (h *Handler) PatchTask(ctx echo.Context, id int, params generated.PatchTask
 	if !equipment.TracksHours {
 		// The hidden hours interval is not the request's: editTask keeps it.
 		if _, sent := changes["hours_interval"]; sent {
-			return ctx.JSON(400, map[string]string{"error": errHiddenHoursInterval})
+			return refuse(ctx, 400, errHiddenHoursInterval)
 		}
 		current.HoursInterval = nil
 	}
@@ -369,13 +383,13 @@ func validateTask(db dbReader, spaceID int64, task *models.Task) (*models.Equipm
 
 	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
-		return nil, refusal(errEquipmentNotFound)
+		return nil, errUnknownEquipment
 	}
 	if err != nil {
 		return nil, err
 	}
 	if task.HoursInterval != nil && !equipment.TracksHours {
-		return nil, refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
+		return nil, errHoursIntervalUntracked
 	}
 	return equipment, nil
 }
@@ -416,14 +430,14 @@ func isCalendarDate(s string) bool {
 
 func validateTaskIntervals(task *models.Task) error {
 	if task.HoursInterval == nil && task.MonthsInterval == nil {
-		return refusal("at least one of hours_interval or months_interval must be set")
+		return errIntervalRequired
 	}
 
 	if task.MonthsInterval != nil && *task.MonthsInterval < 1 {
-		return refusal("months_interval must be at least 1")
+		return errMonthsIntervalTooSmall
 	}
 	if task.HoursInterval != nil && *task.HoursInterval < 1 {
-		return refusal("hours_interval must be at least 1")
+		return errHoursIntervalTooSmall
 	}
 
 	return nil
@@ -446,7 +460,7 @@ func (h *Handler) DeleteTask(ctx echo.Context, id int, params generated.DeleteTa
 	}
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(404, map[string]string{"error": "Task not found"})
+			return notFound(ctx, errTaskRowNotFound)
 		}
 		return err
 	}

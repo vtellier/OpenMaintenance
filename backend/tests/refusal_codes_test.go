@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -473,4 +474,54 @@ func TestRefusalCodes_Replacements(t *testing.T) {
 	expectJSON(t, send(t, f.e, http.MethodPut, "/api/equipments/"+itoa(f.eq), map[string]any{"name": "Engine", "tracks_hours": false}), http.StatusOK, "turn off")
 	expectRefusal(t, logged(f.replacement("2020-01-01", 50, 0)), http.StatusBadRequest, "replacement_untracked",
 		"An hour-meter replacement needs an equipment that tracks hours", nil)
+}
+
+func TestRefusalCodes_Tasks(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	tracked := seedHourEquipment(t, h, 200, time.Hour)
+	untracked := seedEquipment(t, h)
+	create := func(body map[string]any) *httptest.ResponseRecorder {
+		return send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", body)
+	}
+	task := expectJSON(t, create(map[string]any{"equipment_id": untracked, "name": "Grease", "months_interval": 6}), http.StatusCreated, "create a task")
+	path := "/api/tasks/" + itoa(int(task["id"].(float64)))
+
+	const untrackedText = "hours_interval requires the equipment to have hour-meter tracking enabled"
+	const noIntervalText = "at least one of hours_interval or months_interval must be set"
+	for _, c := range []struct {
+		fields        map[string]any
+		code, message string
+		params        map[string]any
+	}{
+		{map[string]any{"name": "  "}, "name_required", "Name is required", nil},
+		{map[string]any{"months_interval": nil}, "task_interval_required", noIntervalText, nil},
+		{map[string]any{"months_interval": 0}, "months_interval_too_small", "months_interval must be at least 1", map[string]any{"min": 1.0}},
+		{map[string]any{"equipment_id": tracked, "hours_interval": 0}, "hours_interval_too_small", "hours_interval must be at least 1", map[string]any{"min": 1.0}},
+		{map[string]any{"hours_interval": 100}, "hours_interval_untracked", untrackedText, nil},
+		{map[string]any{"equipment_id": 999}, "equipment_not_found", "equipment not found", nil},
+	} {
+		body := map[string]any{"equipment_id": untracked, "name": "Grease", "months_interval": 6}
+		maps.Copy(body, c.fields)
+		expectRefusal(t, create(body), http.StatusBadRequest, c.code, c.message, c.params)
+		if body["equipment_id"] != tracked {
+			expectRefusal(t, send(t, e, http.MethodPut, path, body), http.StatusBadRequest, c.code, c.message, c.params)
+		}
+	}
+	expectRefusal(t, send(t, e, http.MethodPatch, path, map[string]any{"hours_interval": 100}), http.StatusBadRequest,
+		"hidden_hours_interval", "hours_interval cannot be changed while the equipment does not track hours", nil)
+
+	for _, r := range []struct {
+		method, path string
+		body         any
+	}{
+		{http.MethodGet, "/api/tasks/999", nil},
+		{http.MethodPut, "/api/tasks/999", map[string]any{"equipment_id": untracked, "name": "x", "months_interval": 1}},
+		{http.MethodPatch, "/api/tasks/999", map[string]any{"name": "x"}},
+		{http.MethodDelete, "/api/tasks/999", nil},
+		{http.MethodGet, "/api/tasks/999/interventions", nil},
+		{http.MethodPut, "/api/tasks/999/set-aside", map[string]any{"reason": "part"}},
+		{http.MethodDelete, "/api/tasks/999/set-aside", nil},
+	} {
+		expectRefusal(t, send(t, e, r.method, r.path, r.body), http.StatusNotFound, "task_not_found", "Task not found", nil)
+	}
 }
