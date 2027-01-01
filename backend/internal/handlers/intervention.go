@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -105,7 +106,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 	}
 
 	if err := validateIntervention(intervention, h.now()); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 
 	// A log clears the expiry date of the part it replaces: an edit of that
@@ -158,30 +159,26 @@ const maxBatchJobs = 50
 // batchJobRefusal is a job of a batch refused at index: the batch answers 400
 // with the reason and the job's place in the list, from 0, and stores nothing.
 type batchJobRefusal struct {
-	index  int
-	reason string
+	index int
+	cause error
 }
 
-func (e *batchJobRefusal) Error() string { return e.reason }
+func (e *batchJobRefusal) Error() string { return e.cause.Error() }
 
 // refuseBatchJob wraps the error of the job at index as the batch's refusal:
 // a refusal the single route answers with 400 keeps its reason and gains the
 // job's index; any other error stays a server failure, answered as the single
 // route answers it.
 func refuseBatchJob(index int, err error) error {
-	var r refusal
-	var outside hourmeter.PeriodError
 	switch {
-	case errors.As(err, &r):
-		return &batchJobRefusal{index, r.Error()}
-	case errors.As(err, &outside):
-		return &batchJobRefusal{index, outside.Error()}
+	case isRefusal(err):
+		return &batchJobRefusal{index, err}
 	case errors.Is(err, dbpackage.ErrTaskNotInSpace):
-		return &batchJobRefusal{index, errTaskNotFound}
+		return &batchJobRefusal{index, refusal(errTaskNotFound)}
 	case errors.Is(err, dbpackage.ErrEquipmentNotInSpace):
-		return &batchJobRefusal{index, errEquipmentNotFound}
+		return &batchJobRefusal{index, refusal(errEquipmentNotFound)}
 	case errors.Is(err, dbpackage.ErrGroupNotInSpace):
-		return &batchJobRefusal{index, errGroupNotFound.Error()}
+		return &batchJobRefusal{index, errGroupNotFound}
 	}
 	return err
 }
@@ -220,10 +217,10 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 		for i := range in.Interventions {
 			job := &in.Interventions[i]
 			if err := validateIntervention(job, h.now()); err != nil {
-				return &batchJobRefusal{i, err.Error()}
+				return &batchJobRefusal{i, err}
 			}
 			if job.MeterStart != nil {
-				return &batchJobRefusal{i, "Log an hour-meter replacement on its own"}
+				return &batchJobRefusal{i, refusal("Log an hour-meter replacement on its own")}
 			}
 			asked := job.EquipmentID
 			if err := validateForTask(tx, space.ID, job); err != nil {
@@ -231,7 +228,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 			}
 			// The task's equipment has overwritten the one sent.
 			if in.RefuseOtherEquipment && asked != nil && *asked != *job.EquipmentID {
-				return &batchJobRefusal{i, errTaskEquipmentChanged}
+				return &batchJobRefusal{i, refusal(errTaskEquipmentChanged)}
 			}
 			if err := checkInterventionEquipment(tx, space.ID, job); err != nil {
 				return refuseBatchJob(i, err)
@@ -256,7 +253,10 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 	if err != nil {
 		var refused *batchJobRefusal
 		if errors.As(err, &refused) {
-			return ctx.JSON(400, map[string]any{"error": refused.reason, "index": refused.index})
+			return ctx.JSON(400, struct {
+				generated.ErrorResponse
+				Index int `json:"index"`
+			}{refusalBody(refused.cause), refused.index})
 		}
 		if errors.Is(err, dbpackage.ErrSpaceNotFound) {
 			return refuse(ctx, 404, errSpaceNotFound)
@@ -382,7 +382,7 @@ func sendsAny(changes map[string]any, fields ...string) bool {
 // holds h.rowEdits.
 func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, intervention *models.Intervention, keepReading bool) (ok bool, err error) {
 	if err := validateIntervention(intervention, h.now()); err != nil {
-		return false, ctx.JSON(400, map[string]string{"error": err.Error()})
+		return false, refuse(ctx, 400, err)
 	}
 
 	if err := validateReplacementEdit(before, intervention); err != nil {
@@ -520,7 +520,7 @@ func validateIntervention(intervention *models.Intervention, now time.Time) erro
 func answerRefusedSave(ctx echo.Context, err error) error {
 	var outside hourmeter.PeriodError
 	if errors.As(err, &outside) {
-		return ctx.JSON(400, map[string]string{"error": outside.Error()})
+		return refuse(ctx, 400, outside)
 	}
 	return answerStaleReference(ctx, err)
 }
@@ -537,7 +537,7 @@ func validateReplacement(intervention *models.Intervention) error {
 	case intervention.HoursAt == nil:
 		return refusal("An hour-meter replacement needs the old counter's last reading (hours_at)")
 	case hourmeter.CheckReading(*intervention.MeterStart) != nil:
-		return refusal(hourmeter.ErrNegative.Error())
+		return hourmeter.ErrNegative
 	}
 	return nil
 }
@@ -557,6 +557,9 @@ func validateReplacementEdit(before, intervention *models.Intervention) error {
 	return validateReplacement(intervention)
 }
 
+var errReplacementUntracked = apierror.New(generated.ErrorCodeReplacementUntracked,
+	"An hour-meter replacement needs an equipment that tracks hours", nil)
+
 // checkReplacedMeter refuses a new hour-meter replacement on an equipment that
 // does not track hours. The equipment is known to exist.
 func (h *Handler) checkReplacedMeter(intervention *models.Intervention) error {
@@ -568,7 +571,7 @@ func (h *Handler) checkReplacedMeter(intervention *models.Intervention) error {
 		return err
 	}
 	if !equipment.TracksHours {
-		return refusal("An hour-meter replacement needs an equipment that tracks hours")
+		return errReplacementUntracked
 	}
 	return nil
 }

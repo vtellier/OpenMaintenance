@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -333,11 +334,18 @@ func (r refusal) Error() string { return string(r) }
 // answerInvalidTask answers what validateTask returned: a 400 for a refusal,
 // the error itself (a 500) for anything else.
 func answerInvalidTask(ctx echo.Context, err error) error {
-	var r refusal
-	if errors.As(err, &r) {
-		return ctx.JSON(400, map[string]string{"error": r.Error()})
+	if isRefusal(err) {
+		return refuse(ctx, 400, err)
 	}
 	return err
+}
+
+// isRefusal reports whether an error is the client's mistake: a sentence, with
+// a code or not.
+func isRefusal(err error) bool {
+	var sentence refusal
+	var coded *apierror.Error
+	return errors.As(err, &sentence) || errors.As(err, &coded)
 }
 
 // checkNewTask checks a task to create, alone or in a batch: it names an

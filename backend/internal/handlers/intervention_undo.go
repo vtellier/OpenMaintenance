@@ -307,13 +307,12 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 	})
 	if err != nil {
 		var outside *undoOutside
-		var r refusal
 		switch {
 		case errors.Is(err, errUndoMoved):
 			return ctx.JSON(http.StatusConflict, map[string]string{"error": errUndoMoved.Error()})
 		case errors.As(err, &outside):
 			return notFound(ctx, outside.refusal)
-		case errors.As(err, &r):
+		case isRefusal(err):
 			return answerInvalidTask(ctx, err)
 		}
 		return err
@@ -377,7 +376,7 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		}
 		// validateUndoToken has refused a missing before, so it is here.
 		if want.Before.Hours != nil && !eq.TracksHours {
-			return refusal(hourmeter.ErrNotTracked.Error())
+			return hourmeter.ErrNotTracked
 		}
 		if !sameReading(readingOf(eq), want.After) {
 			return errUndoMoved

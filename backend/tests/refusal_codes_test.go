@@ -400,6 +400,13 @@ func TestRefusalCodes_Readings(t *testing.T) {
 	expectRefusal(t, send(t, e, http.MethodPatch, "/api/equipments/"+itoa(tracked), map[string]any{"hours": 300}),
 		http.StatusBadRequest, "reading_not_first",
 		"hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.", nil)
+
+	batch := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions/batch", map[string]any{"interventions": []any{
+		map[string]any{"equipment_id": tracked, "exceptional_label": "Repair", "date": "2020-01-01", "hours_at": 210},
+	}}), http.StatusCreated, "batch")
+	expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(tracked), map[string]any{"name": "Engine", "tracks_hours": false}), http.StatusOK, "turn off")
+	expectRefusal(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions/undo", batch["undo"]),
+		http.StatusBadRequest, "hours_not_tracked", "equipment does not track hours", nil)
 }
 
 func TestRefusalCodes_ReadingRaisedMeanwhile(t *testing.T) {
@@ -416,4 +423,54 @@ func TestRefusalCodes_ReadingRaisedMeanwhile(t *testing.T) {
 		!reflect.DeepEqual(refused.Params, apierror.Params{"current": 200.0}) {
 		t.Errorf("got %q %q %v", refused.Code, refused.Error(), refused.Params)
 	}
+}
+
+func TestRefusalCodes_Replacements(t *testing.T) {
+	f := newReplacementFixture(t, 1491)
+	path := "/api/spaces/my-space/interventions"
+	logged := func(body map[string]any) *httptest.ResponseRecorder { return send(t, f.e, http.MethodPost, path, body) }
+
+	f.log(f.work("2013-01-01", 1300))
+	f.log(f.work("2013-06-10", 1380))
+	expectRefusal(t, logged(f.replacement("2014-05-27", 1200, 0)), http.StatusBadRequest, "replacement_strands_readings",
+		"2 interventions of this equipment have readings outside the counter period this replacement would give them", map[string]any{"count": 2.0})
+	expectRefusal(t, logged(f.replacement("2014-05-27", 1350, 0)), http.StatusBadRequest, "replacement_strands_readings",
+		"1 intervention of this equipment has a reading outside the counter period this replacement would give it", map[string]any{"count": 1.0})
+	expectRefusal(t, logged(f.replacement("2014-05-27", 1434, -1)), http.StatusBadRequest,
+		"hours_negative", "Hours cannot be negative", nil)
+	expectRefusal(t, logged(f.work("2015-01-01", -1)), http.StatusBadRequest,
+		"hours_negative", "Hours cannot be negative", nil)
+
+	first := f.log(f.replacement("2014-05-27", 1434, 5))
+	f.log(f.replacement("2018-01-01", 900.5, 0))
+	expectRefusal(t, logged(f.replacement("2014-05-27", 10, 0)), http.StatusBadRequest, "replacement_date_taken",
+		"This equipment already has an hour-meter replacement on that date", nil)
+
+	below := map[string]any{"hours": 5.0, "date": "2014-05-27"}
+	above := map[string]any{"hours": 900.5, "date": "2018-01-01"}
+	const belowText = "Hours cannot be below 5 h, the new counter's first reading at the hour-meter replacement of 2014-05-27"
+	const aboveText = "Hours cannot be above 900.5 h, the old counter's last reading at the hour-meter replacement of 2018-01-01"
+	expectRefusal(t, logged(f.work("2015-01-01", 4)), http.StatusBadRequest, "hours_below_new_counter", belowText, below)
+	expectRefusal(t, logged(f.work("2017-01-01", 901)), http.StatusBadRequest, "hours_above_old_counter", aboveText, above)
+	expectRefusal(t, send(t, f.e, http.MethodPut, replacementPath(first), f.replacement("2014-05-27", 1434, -1)),
+		http.StatusBadRequest, "hours_negative", "Hours cannot be negative", nil)
+
+	for _, c := range []struct {
+		job           map[string]any
+		code, message string
+		params        map[string]any
+	}{
+		{f.work("2015-01-01", -1), "hours_negative", "Hours cannot be negative", nil},
+		{f.work("2015-01-01", 4), "hours_below_new_counter", belowText, below},
+	} {
+		rec := send(t, f.e, http.MethodPost, path+"/batch", map[string]any{"interventions": []any{f.work("2015-01-01", 40), c.job}})
+		expectRefusal(t, rec, http.StatusBadRequest, c.code, c.message, c.params)
+		if got := expectJSON(t, rec, http.StatusBadRequest, "batch"); got["index"] != 1.0 {
+			t.Errorf("index = %v, want 1", got["index"])
+		}
+	}
+
+	expectJSON(t, send(t, f.e, http.MethodPut, "/api/equipments/"+itoa(f.eq), map[string]any{"name": "Engine", "tracks_hours": false}), http.StatusOK, "turn off")
+	expectRefusal(t, logged(f.replacement("2020-01-01", 50, 0)), http.StatusBadRequest, "replacement_untracked",
+		"An hour-meter replacement needs an equipment that tracks hours", nil)
 }

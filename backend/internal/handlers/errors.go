@@ -7,6 +7,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // internalErrorBody is what a 500 answers (doc/server.md, "Errors"): nothing
@@ -63,9 +64,15 @@ func HTTPErrorHandler(err error, ctx echo.Context) {
 }
 
 func refuse(ctx echo.Context, status int, err error) error {
+	return ctx.JSON(status, refusalBody(err))
+}
+
+// refusalBody is the sentence of a refusal, with its code and its params when
+// it has them.
+func refusalBody(err error) generated.ErrorResponse {
 	var r *apierror.Error
 	if !errors.As(err, &r) {
-		return ctx.JSON(status, errorBody(err.Error()))
+		return errorBody(err.Error())
 	}
 	body := errorBody(r.Error())
 	body.Code = &r.Code
@@ -73,5 +80,5 @@ func refuse(ctx echo.Context, status int, err error) error {
 		params := map[string]any(r.Params)
 		body.Params = &params
 	}
-	return ctx.JSON(status, body)
+	return body
 }

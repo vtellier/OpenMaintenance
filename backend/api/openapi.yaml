@@ -3583,6 +3583,11 @@ components:
         - decommissioning_future
         - decommissioning_before_commissioning
         - hours_not_tracked
+        - replacement_untracked
+        - replacement_date_taken
+        - replacement_strands_readings
+        - hours_below_new_counter
+        - hours_above_old_counter
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3592,6 +3597,9 @@ components:
         space_name_too_long: [max]
         space_address_length: [min, max]
         reading_lower: [current]
+        replacement_strands_readings: [count]
+        hours_below_new_counter: [hours, date]
+        hours_above_old_counter: [hours, date]
     AccountInfo:
       type: object
       required:
@@ -5071,6 +5079,12 @@ components:
         error:
           type: string
           description: The reason the batch is refused.
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        params:
+          type: object
+          additionalProperties: true
+          description: The values of the sentence, as in `ErrorResponse`.
         index:
           type: integer
           description: >-
