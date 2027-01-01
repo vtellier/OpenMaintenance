@@ -200,17 +200,6 @@ const unknownRegionCode = "unknown_region"
 // supportedLanguages are the languages the app speaks (BCP 47 tags).
 var supportedLanguages = map[string]bool{"en": true, "fr": true, "es": true}
 
-// knownRegions are the ISO 3166-1 alpha-2 country codes the app recognizes.
-// This is a subset of all possible codes, focused on regions where the
-// supported languages are spoken, plus common ones for formatting.
-var knownRegions = map[string]bool{
-	"US": true, "GB": true, "CA": true, "AU": true, "NZ": true, // English
-	"FR": true, "BE": true, "CH": true, "LU": true, "MC": true, // French
-	"ES": true, "MX": true, "AR": true, "CO": true, "PE": true, // Spanish
-	"DE": true, "IT": true, "NL": true, "SE": true, "NO": true, // Common European
-	"JP": true, "BR": true, "IN": true, "CN": true, "RU": true, // Other major
-}
-
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
 	if err != nil {
