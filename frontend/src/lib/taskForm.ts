@@ -1,7 +1,8 @@
+import { i18n } from '@lingui/core'
 import { TaskInput } from '@generated/api/models/TaskInput'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { TaskRow } from '@/lib/rows'
-import { signedOutOr, unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
+import { signedOutOr, writeFailureOf } from '@/lib/writeFailure'
 
 // The task form on Equipment detail (Add task and Edit task): its values, how
 // it is prefilled, when it can be saved and the request it becomes
@@ -59,7 +60,7 @@ function storedInterval(interval: number | undefined): string {
  */
 export function intervalError(text: string): string | null {
   if (text === '') return null
-  return /^[0-9]+$/.test(text) && Number(text) >= 1 && Number.isSafeInteger(Number(text)) ? null : 'A whole number, 1 or more.'
+  return /^[0-9]+$/.test(text) && Number(text) >= 1 && Number.isSafeInteger(Number(text)) ? null : i18n._('A whole number, 1 or more.')
 }
 
 /** The interval an interval field's text saves: none for ''. Call only when intervalError is null. */
@@ -160,15 +161,20 @@ export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug:
   } catch (err: unknown) {
     const isNew = taskId == null
     if ((await writeFailureOf(err)).kind === 'unknown') {
-      return { failure: unknownOutcomeMessage(isNew ? 'the maintenance program' : 'the task'), newTaskId: null }
+      return {
+        failure: isNew
+          ? i18n._('No answer from the server. Check the maintenance program before saving again.')
+          : i18n._('No answer from the server. Check the task before saving again.'),
+        newTaskId: null,
+      }
     }
-    return { failure: signedOutOr(err, isNew ? 'Failed to add task' : 'Failed to update task'), newTaskId: null }
+    return { failure: signedOutOr(err, isNew ? i18n._('Failed to add task') : i18n._('Failed to update task')), newTaskId: null }
   }
 }
 
 /** The title of the task form: a new task's is "New task in the program" (doc/gui/tasks.md, "Task form"). */
 export function taskFormTitle(isNew: boolean): string {
-  return isNew ? 'New task in the program' : 'Edit task'
+  return isNew ? i18n._('New task in the program') : i18n._('Edit task')
 }
 
 /**
@@ -178,8 +184,8 @@ export function taskFormTitle(isNew: boolean): string {
  */
 export function howOftenText(tracksHours: boolean): string {
   return tracksHours
-    ? 'How often the manufacturer asks for it. If you give both, the first one reached counts.'
-    : 'How often the manufacturer asks for it.'
+    ? i18n._('How often the manufacturer asks for it. If you give both, the first one reached counts.')
+    : i18n._('How often the manufacturer asks for it.')
 }
 
 /**
@@ -187,7 +193,7 @@ export function howOftenText(tracksHours: boolean): string {
  * offers: the kind cannot change once the task exists.
  */
 export function taskKindText(kind: TaskKind): string {
-  return kind === 'expiry' ? 'Expiry task' : 'Interval task'
+  return kind === 'expiry' ? i18n._('Expiry task') : i18n._('Interval task')
 }
 
 /**
@@ -216,6 +222,6 @@ export async function deleteTask(taskId: number, api: TaskDeleter): Promise<stri
     await api.deleteTask({ id: taskId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete task')
+    return signedOutOr(err, i18n._('Failed to delete task'))
   }
 }
