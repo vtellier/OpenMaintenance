@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/labstack/echo/v4"
@@ -525,6 +526,97 @@ func TestSetAccountLocale_EmptyObjectPreservesBoth(t *testing.T) {
 	}
 	if resp.Account.Region == nil || *resp.Account.Region != "FR" {
 		t.Errorf("Account.Region = %v, want 'FR' (preserved)", resp.Account.Region)
+	}
+}
+
+// TestSetAccountLocale_AcceptsMissingRegions tests that regions wrongly refused
+// by the old 25-code allowlist are now accepted (PT, PL, IE, ZA, CL)
+func TestSetAccountLocale_AcceptsMissingRegions(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", "password123", true)
+	cookie := signInAs(t, e, h, "alice", "password123")
+
+	// Test each previously-rejected region
+	missingRegions := []string{"PT", "PL", "IE", "ZA", "CL"}
+	for _, region := range missingRegions {
+		body, _ := json.Marshal(map[string]string{"region": region})
+		req := httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+		req.RemoteAddr = localClient
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("region %s: expected 204, got %d (%s)", region, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// TestSetAccountLocale_RejectsInvalidRegion tests that invalid codes are refused
+func TestSetAccountLocale_RejectsInvalidRegion(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", "password123", true)
+	cookie := signInAs(t, e, h, "alice", "password123")
+
+	invalidRegions := []string{"XX", "YY", "ZZ", "QQ", "00"}
+	for _, region := range invalidRegions {
+		body, _ := json.Marshal(map[string]string{"region": region})
+		req := httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+		req.RemoteAddr = localClient
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("region %s: expected 400, got %d (%s)", region, rec.Code, rec.Body.String())
+		}
+		var errResp struct {
+			Code *string `json:"code"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &errResp); err != nil {
+			t.Fatalf("region %s: unmarshal error: %v", region, err)
+		}
+		if errResp.Code == nil || *errResp.Code != "unknown_region" {
+			t.Errorf("region %s: error code = %v, want 'unknown_region'", region, errResp.Code)
+		}
+	}
+}
+
+// TestSetAccountLocale_FullISO3166Coverage tests that all codes from the
+// public-domain ISO 3166-1 alpha-2 table are accepted
+func TestSetAccountLocale_FullISO3166Coverage(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", "password123", true)
+	cookie := signInAs(t, e, h, "alice", "password123")
+
+	// Read the checked-in full ISO 3166-1 alpha-2 table
+	data, err := os.ReadFile("iso3166_full.tab")
+	if err != nil {
+		t.Fatalf("read iso3166_full.tab: %v", err)
+	}
+	lines := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
+	if len(lines) != 249 {
+		t.Fatalf("expected 249 codes, got %d", len(lines))
+	}
+
+	for _, line := range lines {
+		code := string(bytes.TrimSpace(line))
+		if code == "" {
+			continue
+		}
+		body, _ := json.Marshal(map[string]string{"region": code})
+		req := httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+		req.RemoteAddr = localClient
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("region %s: expected 204, got %d (%s)", code, rec.Code, rec.Body.String())
+		}
 	}
 }
 

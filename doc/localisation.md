@@ -54,9 +54,7 @@ They are in [Settings](./gui/settings.md#language-and-region), and a change appl
 `PUT /api/account/locale` validates both fields atomically:
 
 - **Language**: must be one of `"en"`, `"fr"`, `"es"` (BCP 47 primary subtags), or null to clear. An unsupported language refuses the entire request with `400` and `code: "unsupported_language"`.
-- **Region**: must be a known ISO 3166-1 alpha-2 country code, or null to clear. An unknown region refuses the entire request with `400` and `code: "unknown_region"`.
-
-**Known regions** (not exhaustive; the backend may add more): US, GB, CA, AU, NZ (English); FR, BE, CH, LU, MC (French); ES, MX, AR, CO, PE (Spanish); plus DE, IT, NL, SE, NO, JP, BR, IN, CN, RU. When neither language nor region is set, both are null and the app follows the browser.
+- **Region**: must be a valid ISO 3166-1 alpha-2 country code from the complete table, or null to clear. An unknown region refuses the entire request with `400` and `code: "unknown_region"`. The complete list of accepted codes is the public-domain ISO 3166-1 alpha-2 table from `/usr/share/zoneinfo/iso3166.tab`. When neither language nor region is set, both are null and the app follows the browser.
 
 Both fields are independent: setting a language with no region, or a region with no language, is accepted. The locale given to `Intl` combines them as a BCP 47 tag (e.g. `en-FR`).
 
