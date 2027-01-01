@@ -5,9 +5,12 @@ import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
 import {
-  ageOfDays, ageText, lastSeenAgeText, namedReadText, readSuffixText, readText, sameNumberText,
+  ageOfDays, ageText, atMostHoursLeftText, dueInHoursText, dueInText, expiresInText, expiresOnDateText, expiresOnText,
+  hoursLeftText, inviteExpiryText, lastSeenAgeText, namedReadText, nextHoursText, nextOnDateText, nextOnText,
+  readSuffixText, readText, sameNumberText, spanOfDays, tryAgainText,
 } from '@/lib/durationText'
-import type { Age } from '@/lib/durationText'
+import type { Age, Span } from '@/lib/durationText'
+import { formatHours } from '@/lib/format'
 
 const COUNTS = [0, 1, 2, 1000000]
 
@@ -210,5 +213,177 @@ describe('ageOfDays', () => {
     expect(ageOfDays(60)).toEqual({ unit: 'days', count: 60 })
     expect(ageOfDays(61)).toEqual({ unit: 'months', count: 2 })
     expect(ageOfDays(30000000)).toEqual({ unit: 'months', count: 1000000 })
+  })
+})
+
+type Text = (count: number) => string
+
+const SPAN_TEXTS: Record<string, (span: Span) => string> = {
+  dueIn: span => dueInText(span),
+  expiresIn: span => expiresInText(span),
+  nextOn: span => nextOnText('D', span),
+  expiresOn: span => expiresOnText('D', span),
+}
+
+const COUNT_TEXTS: Record<string, Text> = {
+  hoursLeft: count => hoursLeftText(count),
+  atMostHoursLeft: count => atMostHoursLeftText(count),
+  nextHoursAt: count => nextHoursText(count, 630, false),
+  nextHoursAtTotal: count => nextHoursText(count, 630, true),
+  nextHours: count => nextHoursText(count, null, false),
+  inviteHours: count => inviteExpiryText({ unit: 'hours', count }),
+  inviteDays: count => inviteExpiryText({ unit: 'days', count }),
+  tryAgain: count => tryAgainText(count),
+}
+
+interface TimeLeftLanguage {
+  locale: string
+  messages: Messages
+  spans: Record<'days' | 'months', Record<string, (n: string, i: number) => string>>
+  counts: Record<string, (hours: string, amount: string, i: number) => string>
+  fixed: Record<string, string>
+}
+
+const AMOUNTS: Record<string, string[]> = {
+  'en-US': ['0', '1', '2', '1,000,000'],
+  'fr-FR': ['0', '1', '2', '1\u202f000\u202f000'],
+  'es-ES': ['0', '1', '2', '1.000.000'],
+}
+
+const pick = (forms: Forms) => (i: number) => forms[i]
+
+const EN_DAYS = pick(['days', 'day', 'days', 'days'])
+const EN_MONTHS = pick(['months', 'month', 'months', 'months'])
+const EN_HOURS = pick(['hours', 'hour', 'hours', 'hours'])
+const EN_MINUTES = pick(['minutes', 'minute', 'minutes', 'minutes'])
+const FR_DAYS = pick(['jour', 'jour', 'jours', 'de jours'])
+const FR_MONTHS = pick(['mois', 'mois', 'mois', 'de mois'])
+const FR_HOURS = pick(['heure', 'heure', 'heures', "d'heures"])
+const FR_MINUTES = pick(['minute', 'minute', 'minutes', 'de minutes'])
+const FR_LEFT = pick(['restante', 'restante', 'restantes', 'restantes'])
+const ES_DAYS = pick(['días', 'día', 'días', 'de días'])
+const ES_MONTHS = pick(['meses', 'mes', 'meses', 'de meses'])
+const ES_HOURS = pick(['horas', 'hora', 'horas', 'de horas'])
+const ES_MINUTES = pick(['minutos', 'minuto', 'minutos', 'de minutos'])
+const ES_LEFT = pick(['quedan', 'queda', 'quedan', 'quedan'])
+
+const enSpans = (unit: (i: number) => string) => ({
+  dueIn: (n: string, i: number) => `in ${n} ${unit(i)}`,
+  expiresIn: (n: string, i: number) => `Expires in ${n} ${unit(i)}`,
+  nextOn: (n: string, i: number) => `Next on D, in ${n} ${unit(i)}.`,
+  expiresOn: (n: string, i: number) => `Expires on D, in ${n} ${unit(i)}.`,
+})
+
+const frSpans = (unit: (i: number) => string) => ({
+  dueIn: (n: string, i: number) => `dans ${n} ${unit(i)}`,
+  expiresIn: (n: string, i: number) => `Expire dans ${n} ${unit(i)}`,
+  nextOn: (n: string, i: number) => `Prochaine échéance le D, dans ${n} ${unit(i)}.`,
+  expiresOn: (n: string, i: number) => `Expire le D, dans ${n} ${unit(i)}.`,
+})
+
+const esSpans = (unit: (i: number) => string) => ({
+  dueIn: (n: string, i: number) => `en ${n} ${unit(i)}`,
+  expiresIn: (n: string, i: number) => `Caduca en ${n} ${unit(i)}`,
+  nextOn: (n: string, i: number) => `Próximo vencimiento el D, en ${n} ${unit(i)}.`,
+  expiresOn: (n: string, i: number) => `Caduca el D, en ${n} ${unit(i)}.`,
+})
+
+const TIME_LEFT: TimeLeftLanguage[] = [
+  {
+    locale: 'en-US',
+    messages: en,
+    spans: { days: enSpans(EN_DAYS), months: enSpans(EN_MONTHS) },
+    counts: {
+      hoursLeft: h => `${h} left`,
+      atMostHoursLeft: h => `at most ${h} left`,
+      nextHoursAt: h => `Next at ${formatHours(630)}, ${h} left.`,
+      nextHoursAtTotal: h => `Next at ${formatHours(630)} total, ${h} left.`,
+      nextHours: h => `Next ${h} left.`,
+      inviteHours: (_, n, i) => `expires in ${n} ${EN_HOURS(i)}`,
+      inviteDays: (_, n, i) => `expires in ${n} ${EN_DAYS(i)}`,
+      tryAgain: (_, n, i) => `Too many attempts. Try again in ${n} ${EN_MINUTES(i)}.`,
+    },
+    fixed: {
+      nextOn: 'Next on D.', expiresOn: 'Expires on D.', nextOnDate: 'Next on D', expiresOnDate: 'Expires D',
+      dueInHours: `in ${formatHours(8)}`, expired: 'expired', later: 'Too many attempts. Try again later.',
+    },
+  },
+  {
+    locale: 'fr-FR',
+    messages: fr,
+    spans: { days: frSpans(FR_DAYS), months: frSpans(FR_MONTHS) },
+    counts: {
+      hoursLeft: (h, _, i) => `${h} ${FR_LEFT(i)}`,
+      atMostHoursLeft: (h, _, i) => `au plus ${h} ${FR_LEFT(i)}`,
+      nextHoursAt: (h, _, i) => `Prochaine échéance à ${formatHours(630)}, ${h} ${FR_LEFT(i)}.`,
+      nextHoursAtTotal: (h, _, i) => `Prochaine échéance à ${formatHours(630)} au total, ${h} ${FR_LEFT(i)}.`,
+      nextHours: (h, _, i) => `Prochaine échéance, ${h} ${FR_LEFT(i)}.`,
+      inviteHours: (_, n, i) => `expire dans ${n} ${FR_HOURS(i)}`,
+      inviteDays: (_, n, i) => `expire dans ${n} ${FR_DAYS(i)}`,
+      tryAgain: (_, n, i) => `Trop de tentatives. Réessayez dans ${n} ${FR_MINUTES(i)}.`,
+    },
+    fixed: {
+      nextOn: 'Prochaine échéance le D.', expiresOn: 'Expire le D.', nextOnDate: 'Prochaine échéance le D', expiresOnDate: 'Expire le D',
+      dueInHours: `dans ${formatHours(8)}`, expired: 'expirée', later: 'Trop de tentatives. Réessayez plus tard.',
+    },
+  },
+  {
+    locale: 'es-ES',
+    messages: es,
+    spans: { days: esSpans(ES_DAYS), months: esSpans(ES_MONTHS) },
+    counts: {
+      hoursLeft: (h, _, i) => `${ES_LEFT(i)} ${h}`,
+      atMostHoursLeft: (h, _, i) => `como mucho ${ES_LEFT(i)} ${h}`,
+      nextHoursAt: (h, _, i) => `Próximo vencimiento a ${formatHours(630)}, ${ES_LEFT(i)} ${h}.`,
+      nextHoursAtTotal: (h, _, i) => `Próximo vencimiento a ${formatHours(630)} en total, ${ES_LEFT(i)} ${h}.`,
+      nextHours: (h, _, i) => `Próximo vencimiento, ${ES_LEFT(i)} ${h}.`,
+      inviteHours: (_, n, i) => `caduca en ${n} ${ES_HOURS(i)}`,
+      inviteDays: (_, n, i) => `caduca en ${n} ${ES_DAYS(i)}`,
+      tryAgain: (_, n, i) => `Demasiados intentos. Vuelve a intentarlo en ${n} ${ES_MINUTES(i)}.`,
+    },
+    fixed: {
+      nextOn: 'Próximo vencimiento el D.', expiresOn: 'Caduca el D.', nextOnDate: 'Próximo vencimiento el D', expiresOnDate: 'Caduca el D',
+      dueInHours: `en ${formatHours(8)}`, expired: 'caducada', later: 'Demasiados intentos. Vuelve a intentarlo más tarde.',
+    },
+  },
+]
+
+describe.each(TIME_LEFT)('time left in $locale', language => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: language.locale, messages: language.messages })
+  })
+
+  const amounts = AMOUNTS[language.locale]
+
+  it.each(Object.keys(SPAN_TEXTS))('says %s in days and months as one message, with its plural forms', name => {
+    for (const unit of ['days', 'months'] as const) {
+      expect(COUNTS.map(count => SPAN_TEXTS[name]({ unit, count })))
+        .toEqual(amounts.map((n, i) => language.spans[unit][name](n, i)))
+    }
+  })
+
+  it.each(Object.keys(COUNT_TEXTS))('says %s as one message, with its plural forms', name => {
+    expect(COUNTS.map(count => COUNT_TEXTS[name](count)))
+      .toEqual(COUNTS.map((count, i) => language.counts[name](formatHours(count), amounts[i], i)))
+  })
+
+  it('says the sentences that count nothing', () => {
+    expect({
+      nextOn: nextOnText('D', null),
+      expiresOn: expiresOnText('D', null),
+      nextOnDate: nextOnDateText('D'),
+      expiresOnDate: expiresOnDateText('D'),
+      dueInHours: dueInHoursText(8),
+      expired: inviteExpiryText(null),
+      later: tryAgainText(null),
+    }).toEqual(language.fixed)
+  })
+})
+
+describe('spanOfDays', () => {
+  it('counts in days up to 60, then in months', () => {
+    expect(spanOfDays(0)).toEqual({ unit: 'days', count: 0 })
+    expect(spanOfDays(60)).toEqual({ unit: 'days', count: 60 })
+    expect(spanOfDays(61)).toEqual({ unit: 'months', count: 2 })
   })
 })

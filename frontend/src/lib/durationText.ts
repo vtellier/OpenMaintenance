@@ -1,4 +1,5 @@
 import { i18n } from '@lingui/core'
+import { formatHours } from '@/lib/format'
 import { LANGUAGE_REGION, SUPPORTED_REGIONS, formatNumber } from '@/lib/locale'
 import type { Language, Locale, Region } from '@/lib/locale'
 
@@ -76,4 +77,73 @@ export function lastSeenAgeText(age: Age | { unit: 'yesterday' }): string {
     case 'days': return i18n._('{count, plural, one {Last seen {amount} day ago} other {Last seen {amount} days ago}}', counted(age.count))
     case 'months': return i18n._('{count, plural, one {Last seen {amount} month ago} other {Last seen {amount} months ago}}', counted(age.count))
   }
+}
+
+export function dueInText(span: Span): string {
+  return span.unit === 'days'
+    ? i18n._('{count, plural, one {in {amount} day} other {in {amount} days}}', counted(span.count))
+    : i18n._('{count, plural, one {in {amount} month} other {in {amount} months}}', counted(span.count))
+}
+
+export function expiresInText(span: Span): string {
+  return span.unit === 'days'
+    ? i18n._('{count, plural, one {Expires in {amount} day} other {Expires in {amount} days}}', counted(span.count))
+    : i18n._('{count, plural, one {Expires in {amount} month} other {Expires in {amount} months}}', counted(span.count))
+}
+
+export function nextOnText(date: string, span: Span | null): string {
+  if (span === null) return i18n._('Next on {date}.', { date })
+  return span.unit === 'days'
+    ? i18n._('{count, plural, one {Next on {date}, in {amount} day.} other {Next on {date}, in {amount} days.}}', counted(span.count, { date }))
+    : i18n._('{count, plural, one {Next on {date}, in {amount} month.} other {Next on {date}, in {amount} months.}}', counted(span.count, { date }))
+}
+
+export function expiresOnText(date: string, span: Span | null): string {
+  if (span === null) return i18n._('Expires on {date}.', { date })
+  return span.unit === 'days'
+    ? i18n._('{count, plural, one {Expires on {date}, in {amount} day.} other {Expires on {date}, in {amount} days.}}', counted(span.count, { date }))
+    : i18n._('{count, plural, one {Expires on {date}, in {amount} month.} other {Expires on {date}, in {amount} months.}}', counted(span.count, { date }))
+}
+
+export function nextOnDateText(date: string): string {
+  return i18n._('Next on {date}', { date })
+}
+
+export function expiresOnDateText(date: string): string {
+  return i18n._('Expires {date}', { date })
+}
+
+export function dueInHoursText(hours: number): string {
+  return i18n._('in {hours}', { hours: formatHours(hours) })
+}
+
+export function hoursLeftText(hours: number): string {
+  return i18n._('{count, plural, one {{hours} left} other {{hours} left}}', { count: Math.round(hours), hours: formatHours(hours) })
+}
+
+export function atMostHoursLeftText(hours: number): string {
+  return i18n._('{count, plural, one {at most {hours} left} other {at most {hours} left}}', { count: Math.round(hours), hours: formatHours(hours) })
+}
+
+export function nextHoursText(hours: number, atReading: number | null | undefined, totalHours: boolean | undefined): string {
+  const count = Math.round(hours)
+  const values = { count, hours: formatHours(hours) }
+  if (atReading == null) return i18n._('{count, plural, one {Next {hours} left.} other {Next {hours} left.}}', values)
+  const atValues = { count, hours: formatHours(hours), reading: formatHours(atReading) }
+  return totalHours
+    ? i18n._('{count, plural, one {Next at {reading} total, {hours} left.} other {Next at {reading} total, {hours} left.}}', atValues)
+    : i18n._('{count, plural, one {Next at {reading}, {hours} left.} other {Next at {reading}, {hours} left.}}', atValues)
+}
+
+export function inviteExpiryText(left: { unit: 'hours' | 'days', count: number } | null): string {
+  if (left === null) return i18n._('expired')
+  return left.unit === 'hours'
+    ? i18n._('{count, plural, one {expires in {amount} hour} other {expires in {amount} hours}}', counted(left.count))
+    : i18n._('{count, plural, one {expires in {amount} day} other {expires in {amount} days}}', counted(left.count))
+}
+
+export function tryAgainText(minutes: number | null): string {
+  return minutes === null
+    ? i18n._('Too many attempts. Try again later.')
+    : i18n._('{count, plural, one {Too many attempts. Try again in {amount} minute.} other {Too many attempts. Try again in {amount} minutes.}}', counted(minutes))
 }

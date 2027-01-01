@@ -267,6 +267,121 @@ msgid "{count, plural, one {Last seen {amount} month ago} other {Last seen {amou
 msgstr "{count, plural, one {Last seen {amount} month ago} other {Last seen {amount} months ago}}"
 
 #. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {in {amount} day} other {in {amount} days}}"
+msgstr "{count, plural, one {in {amount} day} other {in {amount} days}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {in {amount} month} other {in {amount} months}}"
+msgstr "{count, plural, one {in {amount} month} other {in {amount} months}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires in {amount} day} other {Expires in {amount} days}}"
+msgstr "{count, plural, one {Expires in {amount} day} other {Expires in {amount} days}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires in {amount} month} other {Expires in {amount} months}}"
+msgstr "{count, plural, one {Expires in {amount} month} other {Expires in {amount} months}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Next on {date}."
+msgstr "Next on {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next on {date}, in {amount} day.} other {Next on {date}, in {amount} days.}}"
+msgstr "{count, plural, one {Next on {date}, in {amount} day.} other {Next on {date}, in {amount} days.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next on {date}, in {amount} month.} other {Next on {date}, in {amount} months.}}"
+msgstr "{count, plural, one {Next on {date}, in {amount} month.} other {Next on {date}, in {amount} months.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Expires on {date}."
+msgstr "Expires on {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires on {date}, in {amount} day.} other {Expires on {date}, in {amount} days.}}"
+msgstr "{count, plural, one {Expires on {date}, in {amount} day.} other {Expires on {date}, in {amount} days.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires on {date}, in {amount} month.} other {Expires on {date}, in {amount} months.}}"
+msgstr "{count, plural, one {Expires on {date}, in {amount} month.} other {Expires on {date}, in {amount} months.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Next on {date}"
+msgstr "Next on {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Expires {date}"
+msgstr "Expires {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "in {hours}"
+msgstr "in {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{hours} left} other {{hours} left}}"
+msgstr "{count, plural, one {{hours} left} other {{hours} left}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {at most {hours} left} other {at most {hours} left}}"
+msgstr "{count, plural, one {at most {hours} left} other {at most {hours} left}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next {hours} left.} other {Next {hours} left.}}"
+msgstr "{count, plural, one {Next {hours} left.} other {Next {hours} left.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next at {reading} total, {hours} left.} other {Next at {reading} total, {hours} left.}}"
+msgstr "{count, plural, one {Next at {reading} total, {hours} left.} other {Next at {reading} total, {hours} left.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next at {reading}, {hours} left.} other {Next at {reading}, {hours} left.}}"
+msgstr "{count, plural, one {Next at {reading}, {hours} left.} other {Next at {reading}, {hours} left.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "expired"
+msgstr "expired"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {expires in {amount} hour} other {expires in {amount} hours}}"
+msgstr "{count, plural, one {expires in {amount} hour} other {expires in {amount} hours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {expires in {amount} day} other {expires in {amount} days}}"
+msgstr "{count, plural, one {expires in {amount} day} other {expires in {amount} days}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Too many attempts. Try again later."
+msgstr "Too many attempts. Try again later."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Too many attempts. Try again in {amount} minute.} other {Too many attempts. Try again in {amount} minutes.}}"
+msgstr "{count, plural, one {Too many attempts. Try again in {amount} minute.} other {Too many attempts. Try again in {amount} minutes.}}"
+
+#. js-lingui-explicit-id
 #: src/lib/spaces.ts
 msgid "Space not found."
 msgstr "Space not found."

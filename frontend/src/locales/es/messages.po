@@ -265,6 +265,121 @@ msgid "{count, plural, one {Last seen {amount} month ago} other {Last seen {amou
 msgstr "{count, plural, one {Última visita hace {amount} mes} many {Última visita hace {amount} de meses} other {Última visita hace {amount} meses}}"
 
 #. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {in {amount} day} other {in {amount} days}}"
+msgstr "{count, plural, one {en {amount} día} many {en {amount} de días} other {en {amount} días}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {in {amount} month} other {in {amount} months}}"
+msgstr "{count, plural, one {en {amount} mes} many {en {amount} de meses} other {en {amount} meses}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires in {amount} day} other {Expires in {amount} days}}"
+msgstr "{count, plural, one {Caduca en {amount} día} many {Caduca en {amount} de días} other {Caduca en {amount} días}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires in {amount} month} other {Expires in {amount} months}}"
+msgstr "{count, plural, one {Caduca en {amount} mes} many {Caduca en {amount} de meses} other {Caduca en {amount} meses}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Next on {date}."
+msgstr "Próximo vencimiento el {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next on {date}, in {amount} day.} other {Next on {date}, in {amount} days.}}"
+msgstr "{count, plural, one {Próximo vencimiento el {date}, en {amount} día.} many {Próximo vencimiento el {date}, en {amount} de días.} other {Próximo vencimiento el {date}, en {amount} días.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next on {date}, in {amount} month.} other {Next on {date}, in {amount} months.}}"
+msgstr "{count, plural, one {Próximo vencimiento el {date}, en {amount} mes.} many {Próximo vencimiento el {date}, en {amount} de meses.} other {Próximo vencimiento el {date}, en {amount} meses.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Expires on {date}."
+msgstr "Caduca el {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires on {date}, in {amount} day.} other {Expires on {date}, in {amount} days.}}"
+msgstr "{count, plural, one {Caduca el {date}, en {amount} día.} many {Caduca el {date}, en {amount} de días.} other {Caduca el {date}, en {amount} días.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires on {date}, in {amount} month.} other {Expires on {date}, in {amount} months.}}"
+msgstr "{count, plural, one {Caduca el {date}, en {amount} mes.} many {Caduca el {date}, en {amount} de meses.} other {Caduca el {date}, en {amount} meses.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Next on {date}"
+msgstr "Próximo vencimiento el {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Expires {date}"
+msgstr "Caduca el {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "in {hours}"
+msgstr "en {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{hours} left} other {{hours} left}}"
+msgstr "{count, plural, one {queda {hours}} many {quedan {hours}} other {quedan {hours}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {at most {hours} left} other {at most {hours} left}}"
+msgstr "{count, plural, one {como mucho queda {hours}} many {como mucho quedan {hours}} other {como mucho quedan {hours}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next {hours} left.} other {Next {hours} left.}}"
+msgstr "{count, plural, one {Próximo vencimiento, queda {hours}.} many {Próximo vencimiento, quedan {hours}.} other {Próximo vencimiento, quedan {hours}.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next at {reading} total, {hours} left.} other {Next at {reading} total, {hours} left.}}"
+msgstr "{count, plural, one {Próximo vencimiento a {reading} en total, queda {hours}.} many {Próximo vencimiento a {reading} en total, quedan {hours}.} other {Próximo vencimiento a {reading} en total, quedan {hours}.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next at {reading}, {hours} left.} other {Next at {reading}, {hours} left.}}"
+msgstr "{count, plural, one {Próximo vencimiento a {reading}, queda {hours}.} many {Próximo vencimiento a {reading}, quedan {hours}.} other {Próximo vencimiento a {reading}, quedan {hours}.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "expired"
+msgstr "caducada"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {expires in {amount} hour} other {expires in {amount} hours}}"
+msgstr "{count, plural, one {caduca en {amount} hora} many {caduca en {amount} de horas} other {caduca en {amount} horas}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {expires in {amount} day} other {expires in {amount} days}}"
+msgstr "{count, plural, one {caduca en {amount} día} many {caduca en {amount} de días} other {caduca en {amount} días}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Too many attempts. Try again later."
+msgstr "Demasiados intentos. Vuelve a intentarlo más tarde."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Too many attempts. Try again in {amount} minute.} other {Too many attempts. Try again in {amount} minutes.}}"
+msgstr "{count, plural, one {Demasiados intentos. Vuelve a intentarlo en {amount} minuto.} many {Demasiados intentos. Vuelve a intentarlo en {amount} de minutos.} other {Demasiados intentos. Vuelve a intentarlo en {amount} minutos.}}"
+
+#. js-lingui-explicit-id
 #: src/lib/spaces.ts
 msgid "Space not found."
 msgstr "Espacio no encontrado."
